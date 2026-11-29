@@ -3,6 +3,7 @@
 //   carlos     dashboard, herederos y aviso de plan del propietario Carlos
 //   recortes   primera pantalla de dashboard, historial y administración
 //   tablet     dashboard a 768 px (prueba responsive)
+//   planes     landing, suscripción, reportes y la sección Planes del administrador (con su ventana de edición)
 //   detalle    detalle de un proceso (propietario Rosa)
 //   registro   paso 2 del registro (crea un usuario de prueba pendiente: bórralo después)
 //   hugo       portal del heredero Hugo: node capturas-app.js hugo NOMBRE [recorte]
@@ -59,6 +60,19 @@ async function sesion(correo, password) {
     await entrar(await sesion('carlos.ramirez@example.com', 'Legado2026!'));
     await p.setViewport({ width: 768, height: 1024 });
     await p.goto(WEB + 'dashboard', { waitUntil: 'networkidle0' }); await foto('10-4_responsive_tablet', false);
+  }
+  if (quien === 'planes') {
+    // Página de inicio, Suscripción y Reportes con los planes actuales, y la sección Planes del administrador
+    await p.goto(WEB, { waitUntil: 'networkidle0' }); await foto('mejora-1_landing');
+    await entrar(await sesion('carlos.ramirez@example.com', 'Legado2026!'));
+    await p.goto(WEB + 'suscripcion', { waitUntil: 'networkidle0' }); await foto('25-suscripcion');
+    await p.goto(WEB + 'reportes', { waitUntil: 'networkidle0' }); await foto('31-reportes');
+    await entrar(await sesion('admin@legadoseguro.pe', 'Admin2026!'));
+    await p.goto(WEB + 'usuarios', { waitUntil: 'networkidle0' });
+    await p.evaluate(() => [...document.querySelectorAll('h2')].find(h => h.textContent.trim() === 'Planes')?.scrollIntoView());
+    await foto('7-10-3_admin_planes', false);
+    await p.evaluate(() => [...document.querySelectorAll('tr')].find(f => f.textContent.includes('Premium'))?.querySelector('button')?.click());
+    await foto('7-10-3_editar_plan', false);
   }
   if (quien === 'detalle') {
     await entrar(await sesion('demo.inactivo@example.com', 'Legado2026!'));

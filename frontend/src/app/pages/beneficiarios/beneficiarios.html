@@ -9,7 +9,11 @@
   <div class="acciones">
     @if (limite() !== null) {
     <div class="medidor">
-      <span>{{ beneficiarios().length }} de {{ limite() }} herederos de tu plan</span>
+      @if (beneficiarios().length > limite()!) {
+      <span>{{ beneficiarios().length }} herederos; tu plan permite {{ limite() }}</span>
+      } @else {
+      <span>{{ beneficiarios().length }} de {{ limite() }} {{ limite() === 1 ? 'heredero' : 'herederos' }} de tu plan</span>
+      }
       <div class="medidor-fondo">
         <div class="medidor-valor" [class.lleno]="limiteAlcanzado()" [style.width.%]="porcentajeUso()"></div>
       </div>

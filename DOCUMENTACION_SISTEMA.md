@@ -1524,7 +1524,7 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 | [ ] | El documento termina con el sistema **desplegado** | **No: falta el despliegue (sección 12)** |
 | [x] | El modelo ER coincide con la base de datos implementada | Sí: el diccionario se genera desde la base real |
 | [x] | Cada módulo tiene explicación, código y prueba | Sí |
-| [ ] | Cada módulo tiene evidencia (capturas) | **Falta agregar las capturas de `docs/capturas/`** |
+| [x] | Cada módulo tiene evidencia (capturas) | Sí: capturas en `docs/capturas/` |
 | [x] | Los comandos pueden copiarse y ejecutarse | Sí (uno por línea) |
 | [x] | Las claves y datos sensibles están ocultos | Sí |
 | [x] | GitHub contiene el proyecto actualizado | Sí (cada avance tiene su commit) |

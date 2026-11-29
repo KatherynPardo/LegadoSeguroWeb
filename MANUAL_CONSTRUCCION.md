@@ -2468,7 +2468,7 @@ CREATE src/app/pages/admin/admin.html (21 bytes)
 > ng generate service services/admin --type=service --skip-tests
 CREATE src/app/services/admin.service.ts (88 bytes)
 ```
-![Pantalla de administración: usuarios y auditoría](docs/capturas/26-administracion.png)
+![Pantalla de administración: usuarios, planes y auditoría](docs/capturas/26-administracion.png)
 Resultado esperado: El administrador ve la lista de cuentas y la auditoría; un propietario recibe 403 en `/api/admin/usuarios`.
 Verificación: Con el token de un propietario, `GET /api/admin/usuarios` responde `403`.
 :::
@@ -2757,6 +2757,8 @@ resultado: Planes cargados desde el panel (consulta a la base)
  Premium  | PREMIUM |  9.90 | 2
  Familiar | PREMIUM | 19.90 | (sin límite)
 ```
+![Sección Planes en la pantalla de administración](docs/capturas/7-10-3_admin_planes.png)
+![Ventana para editar un plan](docs/capturas/7-10-3_editar_plan.png)
 Resultado esperado: La sección Planes muestra los tres planes con su precio, límite, descripción, cantidad de usuarios y estado; la página de inicio muestra las tres tarjetas.
 Error frecuente: Al guardar aparece "Ya existe un plan con ese nombre" o "Un plan nuevo debe tener precio: el plan gratuito ya existe".
 Solución: Usar otro nombre (la comparación no distingue mayúsculas) y poner un precio mayor a 0: solo puede haber un plan gratuito, y ese se edita.
@@ -3445,7 +3447,7 @@ Verificación: Iniciar un pago y comprobar que el backend devuelve `sessionKey`,
 
 :::paso 8.4.2 Comprar el plan Premium desde la ventana de compra
 Objetivo: Recorrer la compra completa como lo haría un propietario.
-Acción: Entrar a Suscripción, pulsar "Pagar con tarjeta" en Premium, leer y aceptar los términos, y pulsar "Pagar S/ 29.90".
+Acción: Entrar a Suscripción, pulsar "Pagar con tarjeta" en Premium, leer y aceptar los términos, y pulsar "Pagar S/ 9.90".
 Explicación: La ventana "Confirmar suscripción" reúne el plan, el total, los términos (español e inglés) y la casilla de aceptación. El botón de pago está deshabilitado hasta marcar la casilla. Al aceptar se guarda la versión de los términos y la IP en la auditoría (`ACEPTAR_TERMINOS`), y se abre sola la ventana de Niubiz.
 Evidencia:
 ![Ventana de compra con los términos aceptados y el botón de pago habilitado](docs/capturas/niubiz_compra_1_confirmar.png)
@@ -3900,7 +3902,7 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 - El portal del validador externo (que aprobaría las entregas de activos financieros) no está hecho.
 - No se adjuntan archivos.
 - Los correos reales requieren configurar una cuenta SMTP.
-- Las pruebas responsive cubren celular y PC; falta la captura de tablet.
+- Las pruebas responsive cubren celular, tablet (768 px) y PC.
 
 **Mejoras futuras**
 - Portal del validador externo y comparación facial de la selfie.
@@ -3921,7 +3923,7 @@ Tabla: Lista de verificación final
 | [ ] | El documento termina con el sistema **desplegado** | **No: falta el despliegue (sección 12)** |
 | [x] | El modelo ER coincide con la base de datos implementada | Sí: el diccionario se genera desde la base real |
 | [x] | Cada módulo tiene explicación, código y prueba | Sí |
-| [ ] | Cada módulo tiene evidencia (capturas) | **Casi: faltan 11 capturas (cuentas, configuración, correo recibido y tablet), resaltadas en amarillo** |
+| [x] | Cada módulo tiene evidencia (capturas) | Sí: todas las figuras tienen su captura (actualizadas el 29/11/2026 con los planes nuevos) |
 | [x] | Los comandos pueden copiarse y ejecutarse | Sí (uno por línea) |
 | [x] | Las claves y datos sensibles están ocultos | Sí |
 | [x] | GitHub contiene el proyecto actualizado | Sí (cada avance tiene su commit) |
