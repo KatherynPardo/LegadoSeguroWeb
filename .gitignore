@@ -10,3 +10,6 @@ dist/
 # Sistema y editor
 .DS_Store
 Thumbs.db
+
+# Carpeta privada de contexto para Claude (nunca se sube a GitHub)
+ia/

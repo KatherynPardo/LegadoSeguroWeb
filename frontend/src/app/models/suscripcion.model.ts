@@ -8,6 +8,20 @@ export interface Plan {
     limiteHerederos: number | null; // null = sin límite
 }
 
+// Plan tal como lo ve el administrador (también los inactivos)
+export interface PlanAdmin extends Plan {
+    estado: 'ACTIVO' | 'INACTIVO';
+    suscriptores: number; // usuarios que lo tienen hoy
+}
+
+// Lo que se envía al crear o editar un plan
+export interface DatosPlan {
+    nombre: string;
+    descripcion: string;
+    precio: number;
+    limiteHerederos: number | null; // null = ilimitado
+}
+
 export interface Pago {
     fecha: string;
     monto: number;

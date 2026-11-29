@@ -1,6 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { DatePipe } from '@angular/common';
+import { DatePipe, DecimalPipe } from '@angular/common';
+import { DatosPlan, PlanAdmin } from '../../models/suscripcion.model';
 import { FormsModule } from '@angular/forms';
 import { AdminService } from '../../services/admin.service';
 import { DocumentoService } from '../../services/documento.service';
@@ -13,7 +14,7 @@ import { AlertaInactividad, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } 
 
 @Component({
   selector: 'app-admin',
-  imports: [DatePipe, FormsModule, Modal],
+  imports: [DatePipe, DecimalPipe, FormsModule, Modal],
   templateUrl: './admin.html',
   styleUrl: './admin.css'
 })
@@ -37,6 +38,14 @@ export class Admin implements OnInit {
   formRequisito: DatosRequisito = { nombre: '', descripcion: '', obligatorio: false, tipos: [] };
   errorRequisito = signal('');
 
+  // Planes: nombre, precio y límite de herederos
+  planes = signal<PlanAdmin[]>([]);
+  mostrarPlan = signal(false);
+  editandoPlan: PlanAdmin | null = null;
+  formPlan: DatosPlan = { nombre: '', descripcion: '', precio: 0, limiteHerederos: null };
+  ilimitado = false;
+  errorPlan = signal('');
+
   constructor(
     private adminService: AdminService,
     private auth: AuthService,
@@ -47,6 +56,7 @@ export class Admin implements OnInit {
   ngOnInit(): void {
     this.cargar();
     this.cargarRequisitos();
+    this.cargarPlanes();
     this.cargarAlertas();
     this.activoService.getTipos().subscribe(data => this.tiposActivo.set(data));
   }
@@ -156,6 +166,56 @@ export class Admin implements OnInit {
         next: () => this.cargarRequisitos(),
         error: err => this.error.set(err.error?.mensaje ?? 'No se pudo actualizar el requisito')
       });
+  }
+
+  // ---- Planes ----
+  cargarPlanes(): void {
+    this.adminService.getPlanes().subscribe(lista => this.planes.set(lista));
+  }
+
+  nuevoPlan(): void {
+    this.editandoPlan = null;
+    this.formPlan = { nombre: '', descripcion: '', precio: 9.9, limiteHerederos: 2 };
+    this.ilimitado = false;
+    this.errorPlan.set('');
+    this.mostrarPlan.set(true);
+  }
+
+  editarPlan(p: PlanAdmin): void {
+    this.editandoPlan = p;
+    this.formPlan = { nombre: p.nombre, descripcion: p.descripcion ?? '', precio: p.precio, limiteHerederos: p.limiteHerederos ?? 1 };
+    this.ilimitado = p.limiteHerederos === null;
+    this.errorPlan.set('');
+    this.mostrarPlan.set(true);
+  }
+
+  guardarPlan(): void {
+    this.errorPlan.set('');
+    const datos: DatosPlan = { ...this.formPlan, limiteHerederos: this.ilimitado ? null : this.formPlan.limiteHerederos };
+    const actual = this.editandoPlan;
+    const peticion: Observable<unknown> = actual
+      ? this.adminService.editarPlan(actual.id, datos)
+      : this.adminService.crearPlan(datos);
+
+    peticion.subscribe({
+      next: () => {
+        this.cargarPlanes();
+        this.cargar(); // la auditoría registra el cambio
+        this.mostrarPlan.set(false);
+      },
+      error: err => this.errorPlan.set(err.error?.mensaje ?? 'No se pudo guardar el plan')
+    });
+  }
+
+  alternarPlan(p: PlanAdmin): void {
+    this.error.set('');
+    this.adminService.cambiarEstadoPlan(p.id, p.estado === 'ACTIVO' ? 'INACTIVO' : 'ACTIVO').subscribe({
+      next: () => {
+        this.cargarPlanes();
+        this.cargar();
+      },
+      error: err => this.error.set(err.error?.mensaje ?? 'No se pudo cambiar el estado del plan')
+    });
   }
 
   esPropio(u: UsuarioAdmin): boolean {

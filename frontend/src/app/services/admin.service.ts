@@ -2,6 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
+import { DatosPlan, PlanAdmin } from '../models/suscripcion.model';
 import { AlertaInactividad, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
 
 // Servicio: administración de usuarios (solo rol ADMINISTRADOR)
@@ -35,5 +36,22 @@ export class AdminService {
 
     cambiarEstado(id: number, estado: 'ACTIVO' | 'INACTIVO'): Observable<{ mensaje: string }> {
         return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/usuarios/${id}/estado`, { estado });
+    }
+
+    // ---- Planes ----
+    getPlanes(): Observable<PlanAdmin[]> {
+        return this.http.get<PlanAdmin[]>(`${this.apiUrl}/planes`);
+    }
+
+    crearPlan(datos: DatosPlan): Observable<{ id: number }> {
+        return this.http.post<{ id: number }>(`${this.apiUrl}/planes`, datos);
+    }
+
+    editarPlan(id: number, datos: DatosPlan): Observable<{ mensaje: string }> {
+        return this.http.put<{ mensaje: string }>(`${this.apiUrl}/planes/${id}`, datos);
+    }
+
+    cambiarEstadoPlan(id: number, estado: 'ACTIVO' | 'INACTIVO'): Observable<{ mensaje: string }> {
+        return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/planes/${id}/estado`, { estado });
     }
 }

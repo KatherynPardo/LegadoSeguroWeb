@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Logo } from '../../components/logo/logo';
@@ -17,6 +17,8 @@ export class Landing implements OnInit {
   contacto = CONTACTO; // se cambia en core/legal.ts
   anio = new Date().getFullYear();
   planes = signal<Plan[]>([]);
+  // Se resalta el plan más completo (los planes llegan ordenados por precio)
+  destacado = computed(() => this.planes().at(-1)?.id ?? null);
 
   constructor(private suscripcionService: SuscripcionService) {}
 

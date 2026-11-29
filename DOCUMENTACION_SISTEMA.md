@@ -82,7 +82,7 @@
 | RF-07 | El sistema detecta la inactividad y abre automáticamente un proceso de liberación; el propietario puede cancelarlo. |
 | RF-08 | El administrador mantiene el catálogo de documentos que se piden a los herederos; el propietario elige cuáles aplican a cada heredero. |
 | RF-09 | El heredero ingresa a su portal con un código y marca los documentos que ya reunió. |
-| RF-10 | El sistema ofrece un plan Básico gratuito (2 herederos) y avisa cuándo mejorar de plan. |
+| RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago que el administrador configura (precio y límite de herederos), y avisa cuándo mejorar de plan. |
 | RF-11 | El propietario consulta su dashboard, sus reportes y su historial. |
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
 
@@ -105,7 +105,7 @@
 | Rol | Funciones principales | Restricciones |
 |---|---|---|
 | **ADMINISTRADOR** | Ver y activar o desactivar usuarios; ver la auditoría; mantener el catálogo de documentos | No puede desactivar su propia cuenta |
-| **PROPIETARIO** (benefactor) | Gestionar sus activos, herederos, regla, procesos, plan, reportes e historial | Solo ve y modifica **sus** datos; el plan Básico permite hasta 2 herederos |
+| **PROPIETARIO** (benefactor) | Gestionar sus activos, herederos, regla, procesos, plan, reportes e historial | Solo ve y modifica **sus** datos; el plan Básico permite 1 heredero |
 | **BENEFICIARIO** (heredero) | Entrar al portal y ver y marcar su checklist de documentos | Entra con el código de su correo; hasta validar su DNI no ve quién lo designó. No ve nada del propietario salvo su nombre y su propia lista |
 
 ---
@@ -425,7 +425,7 @@ Valores únicos adicionales: (numero_pedido) WHERE (numero_pedido IS NOT NULL).
 
 #### plan
 
-Planes de suscripción (Básico gratuito y Premium) y su límite de herederos.
+Planes de suscripción (Básico gratuito y planes de pago, administrados desde el panel) y su límite de herederos.
 
 | Campo | Tipo | PK/FK | Restricción | Descripción |
 |---|---|---|---|---|
@@ -1110,7 +1110,7 @@ if (datos.tipo === 'HEREDERO') {
 - **Requerimiento:** RF-10.
 - **Archivos:** `services/suscripcion.service.ts`, `controllers/suscripcion.controller.ts`; `frontend/.../pages/suscripcion`.
 - **Interfaz:** ![Suscripción](docs/capturas/25-suscripcion.png)
-- **Explicación:** el plan **Básico** es gratis e incluye hasta 2 herederos; el **Premium** (S/ 29.90) no tiene límite. El límite está en la base de datos (`plan.limite_herederos`; vacío significa ilimitado). La pantalla muestra el plan actual, el uso, la comparación de planes y el historial de pagos. Quien ya tenía más herederos que el límite los conserva, pero no puede designar nuevos.
+- **Explicación:** el plan **Básico** es gratis e incluye 1 heredero; el **Premium** (S/ 9.90) permite 2 y el **Familiar** (S/ 19.90) no tiene límite. El administrador cambia precios y límites, y crea planes, en Administración → Planes. El límite está en la base de datos (`plan.limite_herederos`; vacío significa ilimitado). La pantalla muestra el plan actual, el uso, la comparación de planes y el historial de pagos. Quien ya tenía más herederos que el límite los conserva, pero no puede designar nuevos.
 - **Pendiente:** **el pago del Premium con Culqi.** Hoy el botón está desactivado y el backend responde que el pago aún no está disponible; no se simula ningún cobro. Solo se puede volver al plan gratuito.
 - **Prueba:** casos P-33 y P-34.
 

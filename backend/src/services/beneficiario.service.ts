@@ -40,7 +40,7 @@ async function revisarLimite(idUsuario: number): Promise<void> {
     [idUsuario]
   );
   if (cuenta.rows[0].n >= limite) {
-    throw new ReglaHeredero(`Tu plan permite hasta ${limite} herederos`, 403, 'LIMITE_PLAN', limite);
+    throw new ReglaHeredero(`Tu plan permite hasta ${limite} ${limite === 1 ? 'heredero' : 'herederos'}`, 403, 'LIMITE_PLAN', limite);
   }
 }
 

@@ -72,16 +72,18 @@ Otros comandos: `npm run diccionario` (backend: regenera el diccionario de datos
 |---|---|---|---|
 | Propietario | `carlos.ramirez@example.com` | `Legado2026!` | Demo principal: 8 activos, 2 herederos (1 pendiente de validar), 1 regla activa, salud del legado 60 |
 | Propietario | `demo.inactivo@example.com` | `Legado2026!` | Tiene un proceso de liberación abierto; Hugo es su heredero |
-| Administrador | `admin@legadoseguro.pe` | `Admin2026!` | Usuarios, auditoría, catálogo de documentos y monitoreo a pedido |
+| Administrador | `admin@legadoseguro.pe` | `Admin2026!` | Usuarios, planes (precio y límite de herederos), auditoría, catálogo de documentos y monitoreo a pedido |
 | Heredero (Hugo) | `katy.s.9210+heredero@gmail.com` | Entra en `/portal` con un **código de 6 dígitos** que llega a ese Gmail; DNI `12345670` | Recorrido del portal: DNI, consentimiento, selfie y confirmación |
 
 El correo original de Hugo era `heredero.demo@example.com` (dominio de ejemplo: no recibe correos). Para volver a él o reiniciar la demo: ver `docs/herramientas/README.md` (`reset-demo.ts`). Cambiar estas contraseñas antes de desplegar.
+
+El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin pagos, suscripciones (Carlos y Rosa están en el plan Básico), alertas ni auditoría, y los correlativos de boleta y factura empiezan de nuevo en 1. El respaldo previo está en `ia/respaldos/` (carpeta privada, no se sube a GitHub).
 
 ## 5. Qué hace el sistema (módulos terminados)
 
 - **Registro y sesión:** DNI validado en RENIEC, código de 6 dígitos por correo (hash, 10 min, 5 intentos, un solo uso), recuperación de contraseña, JWT de 8 h (4 h para el heredero, con un token distinto que no sirve en pantallas del propietario).
 - **Activos:** tipo, banco, monto opcional con historial, tarjetas (solo últimos 4 dígitos), descripción e indicaciones cifradas.
-- **Herederos:** verificación del correo con código **opcional**; sin código queda **pendiente de validar** (`beneficiario.correo_verificado = false`, "designación reservada") con etiqueta roja, recordatorio fijo en el Dashboard y tarjeta en Reportes. Límite de herederos según el plan (Básico: 2). El pendiente cuenta para el límite.
+- **Herederos:** verificación del correo con código **opcional**; sin código queda **pendiente de validar** (`beneficiario.correo_verificado = false`, "designación reservada") con etiqueta roja, recordatorio fijo en el Dashboard y tarjeta en Reportes. Límite de herederos según el plan (Básico gratis: 1; Premium S/ 9.90: 2; Familiar S/ 19.90: ilimitado), configurable por el administrador. El pendiente cuenta para el límite.
 - **Reglas y procesos:** días de inactividad, confirmaciones mínimas, espera final y validador; el monitoreo (al arrancar y cada hora) envía una alerta con plazo de gracia y abre el proceso; el propietario puede cancelarlo.
 - **Portal del heredero** (`/portal`): ingreso por código; checklist de documentos según el tipo de activo; solicitud de liberación con tres verificaciones: (1) código, (2) DNI (al validarlo, el heredero deja de estar pendiente y recién ve quién lo designó), (3) selfie. Luego confirma u objeta, espera y se libera con entregas.
 - **Selfie (Ley 29733):** texto de consentimiento con casilla antes de poder tomarla (el backend también lo exige: 400 si falta); se guarda cifrada con fecha e IP del consentimiento (`verificacion_beneficiario.fecha_consentimiento`, `ip_consentimiento`); el heredero puede **eliminar la foto** (borra también el consentimiento) hasta que confirma; el navegador revisa con MediaPipe que haya **un solo rostro, centrado y de buen tamaño** (rechaza animales y varias personas). Esa revisión depende de descargar el modelo por internet y no la valida el backend.

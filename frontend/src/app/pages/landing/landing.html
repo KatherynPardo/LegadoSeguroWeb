@@ -82,21 +82,21 @@
 <section id="planes" class="seccion blanca">
   <h2>Planes</h2>
   @if (planes().length > 0) {
-  <div class="rejilla dos planes">
+  <div class="rejilla planes" [class.dos]="planes().length === 2" [class.tres]="planes().length >= 3">
     @for (p of planes(); track p.id) {
-    <article class="plan" [class.destacado]="p.tipo === 'PREMIUM'">
+    <article class="plan" [class.destacado]="p.id === destacado()">
       <h3>{{ p.nombre }}</h3>
       <p class="precio">
         @if (p.precio === 0) { Gratis } @else { S/ {{ p.precio | number:'1.2-2' }} <small>/ mes</small> }
       </p>
       <p class="detalle">{{ p.descripcion }}</p>
-      <a class="boton" [class.coral]="p.tipo === 'PREMIUM'" [class.borde]="p.tipo !== 'PREMIUM'" routerLink="/registro">
+      <a class="boton" [class.coral]="p.id === destacado()" [class.borde]="p.id !== destacado()" routerLink="/registro">
         {{ p.precio === 0 ? 'Empezar gratis' : 'Crear cuenta y mejorar' }}
       </a>
     </article>
     }
   </div>
-  <p class="nota">El plan Premium se paga con tarjeta Visa desde tu cuenta, en un formulario seguro de Niubiz.</p>
+  <p class="nota">Los planes de pago se pagan con tarjeta Visa desde tu cuenta, en un formulario seguro de Niubiz.</p>
   } @else {
   <p class="nota">Crea tu cuenta gratis y conoce los planes disponibles.</p>
   }

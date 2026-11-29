@@ -3,6 +3,7 @@ import {
   actualizarEstado, obtenerAuditoria, obtenerUsuarios, obtenerAlertas, ejecutarMonitoreoAhora, adelantarVencimiento
 } from '../controllers/admin.controller';
 import { obtenerCatalogo, registrarRequisito, modificarRequisito } from '../controllers/documento.controller';
+import { actualizarEstadoPlan, modificarPlan, obtenerPlanes, registrarPlan } from '../controllers/plan.controller';
 
 const router = Router();
 
@@ -15,5 +16,9 @@ router.post('/alertas/:id/adelantar', adelantarVencimiento); // POST /api/admin/
 router.get('/requisitos', obtenerCatalogo);      // GET /api/admin/requisitos
 router.post('/requisitos', registrarRequisito);  // POST /api/admin/requisitos
 router.put('/requisitos/:id', modificarRequisito); // PUT /api/admin/requisitos/:id
+router.get('/planes', obtenerPlanes);                    // GET /api/admin/planes
+router.post('/planes', registrarPlan);                   // POST /api/admin/planes
+router.put('/planes/:id', modificarPlan);                // PUT /api/admin/planes/:id
+router.patch('/planes/:id/estado', actualizarEstadoPlan); // PATCH /api/admin/planes/:id/estado
 
 export default router;

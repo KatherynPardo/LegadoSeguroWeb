@@ -70,7 +70,7 @@ Tabla: Requerimientos funcionales
 | RF-07 | El sistema detecta la inactividad y abre automáticamente un proceso de liberación; el propietario puede cancelarlo. |
 | RF-08 | El administrador mantiene el catálogo de documentos que se piden a los herederos; el propietario elige cuáles aplican a cada heredero. |
 | RF-09 | El heredero ingresa a su portal con un código y marca los documentos que ya reunió. |
-| RF-10 | El sistema ofrece un plan Básico gratuito (2 herederos) y avisa cuándo mejorar de plan. |
+| RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago que el administrador configura (precio y límite de herederos), y avisa cuándo mejorar de plan. |
 | RF-11 | El propietario consulta su dashboard, sus reportes y su historial. |
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
 
@@ -95,7 +95,7 @@ Tabla: Roles de usuario
 | Rol | Funciones principales | Restricciones |
 |---|---|---|
 | **ADMINISTRADOR** | Ver y activar o desactivar usuarios; ver la auditoría; mantener el catálogo de documentos | No puede desactivar su propia cuenta |
-| **PROPIETARIO** (benefactor) | Gestionar sus activos, herederos, regla, procesos, plan, reportes e historial | Solo ve y modifica **sus** datos; el plan Básico permite hasta 2 herederos |
+| **PROPIETARIO** (benefactor) | Gestionar sus activos, herederos, regla, procesos, plan, reportes e historial | Solo ve y modifica **sus** datos; el plan Básico permite 1 heredero |
 | **BENEFICIARIO** (heredero) | Entrar al portal y ver y marcar su checklist de documentos | Entra con el código de su correo; hasta validar su DNI no ve quién lo designó |
 
 
@@ -453,7 +453,7 @@ Pagos de las suscripciones con Niubiz (ver el procedimiento 8.4).
 
 #### plan
 
-Planes de suscripción (Básico gratuito y Premium) y su límite de herederos.
+Planes de suscripción (Básico gratuito y planes de pago, administrados desde el panel) y su límite de herederos.
 
 | Campo | Tipo | PK/FK | Restricción | Descripción |
 |---|---|---|---|---|
@@ -2709,7 +2709,7 @@ async function revisarLimite(idUsuario: number): Promise<void> {
   if (limite === null) return;
   const cuenta = await pool.query("SELECT COUNT(*)::int AS n FROM beneficiario WHERE id_usuario_propietario = $1 AND estado = 'ACTIVO'", [idUsuario]);
   if (cuenta.rows[0].n >= limite) {
-    throw new ReglaHeredero(`Tu plan permite hasta ${limite} herederos`, 403, 'LIMITE_PLAN', limite);
+    throw new ReglaHeredero(`Tu plan permite hasta ${limite} ${limite === 1 ? 'heredero' : 'herederos'}`, 403, 'LIMITE_PLAN', limite);
   }
 }
 ```
@@ -2730,6 +2730,37 @@ CREATE src/app/models/suscripcion.model.ts (35 bytes)
 ![Ventana que invita a mejorar el plan](docs/capturas/17-aviso-plan.png)
 Resultado esperado: Al intentar designar un tercer heredero con el plan Básico, aparece la ventana "Llegaste al límite de tu plan".
 Verificación: `POST /api/beneficiarios` con el límite alcanzado responde 403 con `codigo: "LIMITE_PLAN"`.
+:::
+
+:::paso 7.10.3 Administrar los planes desde el panel del administrador
+Objetivo: Que el administrador cambie el precio y el límite de herederos de cada plan, y cree planes nuevos, sin tocar la base de datos ni el código.
+Acción: Crear `services/plan.service.ts` y `controllers/plan.controller.ts` en el backend, registrar sus cuatro rutas en `admin.routes.ts` (protegidas por `soloAdmin`) y agregar la sección **Planes** con su ventana en `pages/admin`. Luego, como administrador, entrar a **Administración → Planes** y cargar los tres planes.
+Comando:
+```
+// backend/src/routes/admin.routes.ts
+router.get('/planes', obtenerPlanes);                    // GET /api/admin/planes
+router.post('/planes', registrarPlan);                   // POST /api/admin/planes
+router.put('/planes/:id', modificarPlan);                // PUT /api/admin/planes/:id
+router.patch('/planes/:id/estado', actualizarEstadoPlan); // PATCH /api/admin/planes/:id/estado
+
+// backend/src/services/plan.service.ts (regla del plan gratuito)
+const gratuito = actual.rows[0].tipo === 'FREE';
+if (gratuito && d.precio !== 0) throw new ReglaPlan('El plan gratuito debe costar S/ 0.00', 400);
+if (!gratuito && d.precio <= 0) throw new ReglaPlan('Un plan de pago debe tener un precio mayor a 0', 400);
+```
+Explicación: Hay un solo plan gratuito (tipo `FREE`): siempre cuesta 0, no se puede desactivar y es el de todo usuario sin suscripción. Los planes nuevos son de pago (tipo `PREMIUM`) y Niubiz cobra el precio que tenga la tabla `plan` en ese momento. Los pagos ya hechos guardan su propio monto, así que cambiar el precio no los altera. Si se baja el límite, los herederos que ya existen se conservan, pero no se pueden designar más. Un plan inactivo deja de ofrecerse en la página de inicio y en Suscripción; quien ya lo tiene lo conserva. Cada cambio queda en la auditoría (`CREAR_PLAN`, `EDITAR_PLAN`, `ACTIVAR_PLAN`, `DESACTIVAR_PLAN`). La página de inicio resalta el plan más caro y acomoda las tarjetas en dos o tres columnas según cuántos planes haya.
+Evidencia:
+resultado: Planes cargados desde el panel (consulta a la base)
+```resultado
+> SELECT nombre, tipo, precio, limite_herederos FROM plan ORDER BY precio;
+ Básico   | FREE    |  0.00 | 1
+ Premium  | PREMIUM |  9.90 | 2
+ Familiar | PREMIUM | 19.90 | (sin límite)
+```
+Resultado esperado: La sección Planes muestra los tres planes con su precio, límite, descripción, cantidad de usuarios y estado; la página de inicio muestra las tres tarjetas.
+Error frecuente: Al guardar aparece "Ya existe un plan con ese nombre" o "Un plan nuevo debe tener precio: el plan gratuito ya existe".
+Solución: Usar otro nombre (la comparación no distingue mayúsculas) y poner un precio mayor a 0: solo puede haber un plan gratuito, y ese se edita.
+Verificación: `GET /api/planes` (pública) devuelve los tres planes activos; un propietario con el plan Básico y 1 heredero recibe 403 `LIMITE_PLAN` al designar otro.
 :::
 
 ### 7.11 Módulo: Reportes e historial
@@ -3601,6 +3632,15 @@ Tabla: Pruebas funcionales del backend
 | P-65 | Pedido con `X-Forwarded-For: 203.0.113.7` con y sin `TRUST_PROXY` | Sin la variable se ignora; con `TRUST_PROXY=1` se registra | `::1` y `203.0.113.7` | Aprobado |
 | P-66 | Eliminar la selfie y repetir la operación | 200 y se borran la foto y el consentimiento; la segunda vez, 409 | 200, `selfie = false` y `consentimiento = false`; después 409 | Aprobado |
 | P-67 | Subir por la pantalla una foto de un gato, un rostro muy pequeño, uno descentrado, dos rostros y un retrato de frente | Las cuatro primeras se rechazan con su mensaje; el retrato se acepta | 4 rechazos ("No se detecta ningún rostro", "Centra tu rostro en la foto", "Se detecta más de un rostro") y 1 aceptación | Aprobado |
+| P-72 | Crear un plan sin nombre | 400 | 400 "El nombre es obligatorio" | Aprobado |
+| P-73 | Crear un plan con precio de tres decimales (9.999) | 400 | 400 "dos decimales como máximo" | Aprobado |
+| P-74 | Crear un plan nuevo con precio 0 | 400 (solo hay un plan gratuito) | 400 | Aprobado |
+| P-75 | Crear un plan con límite 0 | 400 | 400 "entre 1 y 100, o ilimitado" | Aprobado |
+| P-76 | Crear un plan con el nombre "premium" (ya existe "Premium") | 409 | 409 | Aprobado |
+| P-77 | Poner precio al plan gratuito o desactivarlo | 400 en ambos casos | 400 y 400 | Aprobado |
+| P-78 | Editar un plan que no existe; pedir los planes sin sesión y como propietario | 404, 401 y 403 | 404, 401 y 403 | Aprobado |
+| P-79 | Desde la pantalla: Básico a 1 heredero, Premium a S/ 9.90 con 2 y nuevo Familiar S/ 19.90 ilimitado | Se guardan, quedan en la auditoría y la página de inicio muestra los 3 planes | Guardados, 3 registros de auditoría y 3 tarjetas (Familiar resaltado) | Aprobado |
+| P-80 | Con el plan Básico (1 heredero) y 2 herederos, designar otro | 403 `LIMITE_PLAN`, "Tu plan permite hasta 1 heredero" | 403 `LIMITE_PLAN` | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 

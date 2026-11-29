@@ -42,6 +42,39 @@
   </div>
 
   <div class="titulo-con-boton">
+    <h2 class="subtitulo">Planes</h2>
+    <button type="button" class="btn btn-primary btn-sm" (click)="nuevoPlan()">+ Nuevo plan</button>
+  </div>
+  <div class="tarjeta">
+    <p class="nota-tipos">El precio nuevo se cobra en los próximos pagos; los pagos ya hechos conservan su monto. Si bajas el límite, los herederos que ya existen se conservan, pero no se pueden designar más. Un plan inactivo deja de ofrecerse y quien ya lo tiene lo conserva.</p>
+    <table class="tabla">
+      <thead><tr><th>Plan</th><th>Precio al mes</th><th>Herederos</th><th>Descripción</th><th>Usuarios</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        @for (p of planes(); track p.id) {
+        <tr>
+          <td class="nombre">{{ p.nombre }}@if (p.tipo === 'FREE') {<span class="correo-chico">Plan gratuito</span>}</td>
+          <td>{{ p.precio === 0 ? 'Gratis' : 'S/ ' + (p.precio | number:'1.2-2') }}</td>
+          <td>{{ p.limiteHerederos ?? 'Ilimitados' }}</td>
+          <td>{{ p.descripcion ?? '—' }}</td>
+          <td>{{ p.suscriptores }}</td>
+          <td [class.inactivo]="p.estado !== 'ACTIVO'">{{ p.estado }}</td>
+          <td class="botones-fila">
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editarPlan(p)">Editar</button>
+            @if (p.tipo !== 'FREE') {
+            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarPlan(p)">
+              {{ p.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
+            </button>
+            }
+          </td>
+        </tr>
+        } @empty {
+        <tr><td colspan="7" class="vacio">No hay planes.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
+  <div class="titulo-con-boton">
     <h2 class="subtitulo">Monitoreo de inactividad</h2>
     <button type="button" class="btn btn-primary btn-sm" [disabled]="ejecutando()" (click)="ejecutarMonitoreo()">
       {{ ejecutando() ? 'Revisando...' : 'Ejecutar monitoreo ahora' }}
@@ -164,6 +197,38 @@
     <div class="botones-form">
       <button type="button" class="btn btn-outline-secondary" (click)="mostrarRequisito.set(false)">Cancelar</button>
       <button type="submit" class="btn btn-primary" [disabled]="f.invalid">Guardar</button>
+    </div>
+  </form>
+</app-modal>
+
+<app-modal [titulo]="editandoPlan ? 'Editar plan' : 'Nuevo plan'" [abierto]="mostrarPlan()" (cerrar)="mostrarPlan.set(false)">
+  <form class="campos" #fp="ngForm" (ngSubmit)="guardarPlan()">
+    <label for="nombrePlan">Nombre del plan</label>
+    <input id="nombrePlan" name="nombrePlan" class="form-control" required maxlength="50" [(ngModel)]="formPlan.nombre" />
+
+    <label for="precioPlan">Precio al mes (S/)</label>
+    @if (editandoPlan?.tipo === 'FREE') {
+    <input id="precioPlan" name="precioPlan" class="form-control" value="0.00 (plan gratuito)" disabled />
+    } @else {
+    <input id="precioPlan" name="precioPlan" type="number" class="form-control" required min="0.01" max="9999.99" step="0.01" [(ngModel)]="formPlan.precio" />
+    }
+
+    <label for="limitePlan">Herederos permitidos</label>
+    <input id="limitePlan" name="limitePlan" type="number" class="form-control" min="1" max="100" step="1"
+           [required]="!ilimitado" [disabled]="ilimitado" [(ngModel)]="formPlan.limiteHerederos" />
+    <div class="form-check">
+      <input class="form-check-input" type="checkbox" id="ilimitadoPlan" name="ilimitadoPlan" [(ngModel)]="ilimitado" />
+      <label class="form-check-label" for="ilimitadoPlan">Herederos ilimitados</label>
+    </div>
+
+    <label for="descPlan" class="mt-3">Descripción (se muestra en la página de inicio y en Suscripción)</label>
+    <input id="descPlan" name="descPlan" class="form-control" maxlength="300" [(ngModel)]="formPlan.descripcion" />
+
+    @if (errorPlan()) { <p class="error-form">{{ errorPlan() }}</p> }
+
+    <div class="botones-form">
+      <button type="button" class="btn btn-outline-secondary" (click)="mostrarPlan.set(false)">Cancelar</button>
+      <button type="submit" class="btn btn-primary" [disabled]="fp.invalid">Guardar</button>
     </div>
   </form>
 </app-modal>
