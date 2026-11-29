@@ -3,7 +3,7 @@ import { DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { PortalService } from '../../services/portal.service';
-import { ChecklistHeredero, DocumentoChecklist, Solicitud as DatosSolicitud } from '../../models/documento.model';
+import { ChecklistHeredero, DatosReporte, DocumentoChecklist, Solicitud as DatosSolicitud } from '../../models/documento.model';
 import { Solicitud } from '../../components/solicitud/solicitud';
 import { Logo } from '../../components/logo/logo';
 
@@ -111,6 +111,38 @@ export class Portal implements OnInit {
       error: err => {
         this.avisando.set(false);
         this.error.set(err.error?.mensaje ?? 'No se pudo enviar el aviso');
+      }
+    });
+  }
+
+  // ---- Reporte de fallecimiento ----
+  reportando = signal<number | null>(null); // idBeneficiario con el formulario abierto
+  reporte: DatosReporte = { fechaFallecimiento: '', documento: '', declaracion: false };
+  hoy = new Date().toISOString().slice(0, 10);
+  errorReporte = signal('');
+  mensajeReporte = signal('');
+  enviandoReporte = signal(false);
+
+  abrirReporte(lista: ChecklistHeredero): void {
+    this.reporte = { fechaFallecimiento: '', documento: '', declaracion: false };
+    this.errorReporte.set('');
+    this.mensajeReporte.set('');
+    this.reportando.set(lista.idBeneficiario);
+  }
+
+  enviarReporte(lista: ChecklistHeredero): void {
+    this.errorReporte.set('');
+    this.enviandoReporte.set(true);
+    this.portal.reportarFallecimiento(lista.idBeneficiario, this.reporte).subscribe({
+      next: r => {
+        this.enviandoReporte.set(false);
+        this.reportando.set(null);
+        this.mensajeReporte.set(r.mensaje);
+        this.cargarChecklist();
+      },
+      error: err => {
+        this.enviandoReporte.set(false);
+        this.errorReporte.set(err.error?.mensaje ?? 'No se pudo enviar el reporte');
       }
     });
   }

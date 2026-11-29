@@ -13,6 +13,7 @@ import { Reglas } from './pages/reglas/reglas';
 import { Procesos } from './pages/procesos/procesos';
 import { Registro } from './pages/registro/registro';
 import { Admin } from './pages/admin/admin';
+import { ValidadorPagina } from './pages/validador/validador';
 import { Historial } from './pages/historial/historial';
 import { Suscripcion } from './pages/suscripcion/suscripcion';
 import { Reportes } from './pages/reportes/reportes';
@@ -26,6 +27,7 @@ export const routes: Routes = [
   { path: 'registro', component: Registro },
   { path: 'recuperar', component: Recuperar },
   { path: 'portal', component: Portal }, // portal del heredero (tiene su propia sesión)
+  { path: 'validador', component: ValidadorPagina }, // portal del validador externo (tiene su propia sesión)
   // Páginas legales públicas
   { path: 'terminos', component: Terminos },
   { path: 'privacidad', component: Privacidad },

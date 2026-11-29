@@ -111,3 +111,23 @@ export interface ReclamoAdmin {
     fechaRespuesta: string | null;
     fechaLimite: string; // 15 días hábiles después del registro
 }
+
+// Reporte de fallecimiento visto por el administrador
+export interface ReporteFallecimiento {
+    id: number;
+    estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO';
+    fechaReporte: string;
+    fechaFallecimiento: string;
+    documento: string; // N.° del acta o certificado de defunción
+    observacion: string | null;
+    fechaRevision: string | null;
+    heredero: string;
+    correoHeredero: string;
+    parentesco: string;
+    idTitular: number;
+    titular: string;
+    dniTitular: string;
+    ultimoAcceso: string | null; // si el titular entró después del reporte, sigue vivo
+    tieneRegla: boolean;
+    idProceso: number | null;
+}

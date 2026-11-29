@@ -10,6 +10,7 @@
 
 import { pool } from '../config/database';
 import { notificar } from './notificacion.service';
+import { estadoReporte } from './fallecimiento.service';
 
 // Asunto del aviso que el propio heredero recibe como constancia; sirve también para saber si ya avisó
 const ASUNTO_CONSTANCIA = 'Avisaste que tus documentos están listos';
@@ -177,7 +178,8 @@ export async function checklistDelHeredero(correo: string) {
       avisoEnviado: aviso.rows[0].fecha as Date | null,
       heredero: `${h.nombres} ${h.apellidos}`,
       benefactor: h.benefactor,
-      documentos: await requisitosDelHeredero(h.idBeneficiario)
+      documentos: await requisitosDelHeredero(h.idBeneficiario),
+      fallecimiento: await estadoReporte(h.idBeneficiario)
     });
   }
   return listas;

@@ -15,8 +15,8 @@ export function verificarToken(req: Request, res: Response, next: NextFunction) 
 
   try {
     const datos = jwt.verify(cabecera.slice(7), JWT_SECRET) as { id: number; tipo?: string };
-    if (datos.tipo === 'HEREDERO') {
-      res.status(401).json({ mensaje: 'Esta sesión es de un heredero' });
+    if (datos.tipo === 'HEREDERO' || datos.tipo === 'VALIDADOR') {
+      res.status(401).json({ mensaje: 'Esta sesión no es de un propietario' });
       return;
     }
     res.locals.usuarioId = datos.id;

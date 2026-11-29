@@ -36,12 +36,15 @@ function plantillaHtml(asunto: string, texto: string): string {
 </body></html>`;
 }
 
-export async function enviarCorreo(para: string, asunto: string, texto: string): Promise<void> {
+export type Adjunto = { filename: string; content: Buffer };
+
+export async function enviarCorreo(para: string, asunto: string, texto: string, adjuntos: Adjunto[] = []): Promise<void> {
   if (!SMTP_HOST) {
     console.log('--- CORREO (modo prueba, no se envió) ---');
     console.log('Para:', para);
     console.log('Asunto:', asunto);
     console.log(texto);
+    if (adjuntos.length) console.log('Adjuntos:', adjuntos.map(a => a.filename).join(', '));
     console.log('-----------------------------------------');
     return;
   }
@@ -54,5 +57,5 @@ export async function enviarCorreo(para: string, asunto: string, texto: string):
   });
 
   // Se envía el HTML y, de respaldo, el texto plano
-  await transporte.sendMail({ from: SMTP_FROM, to: para, subject: asunto, text: texto, html: plantillaHtml(asunto, texto) });
+  await transporte.sendMail({ from: SMTP_FROM, to: para, subject: asunto, text: texto, html: plantillaHtml(asunto, texto), attachments: adjuntos });
 }

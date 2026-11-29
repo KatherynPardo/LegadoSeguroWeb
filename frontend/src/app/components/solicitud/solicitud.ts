@@ -91,7 +91,12 @@ export class Solicitud {
   }
 
   // Si se equivocó, el heredero elimina su foto (y con ella su consentimiento) y vuelve a empezar el paso 3
+  // Elimina la foto y retira el consentimiento. Si ya confirmó, su confirmación se anula: se le avisa antes.
   eliminarFoto(): void {
+    if (this.solicitud().confirmado && !confirm(
+      'Si retiras tu consentimiento, se elimina tu foto y tu confirmación queda anulada. ' +
+      'Para seguir participando tendrás que tomar otra foto y confirmar de nuevo. ¿Continuar?'
+    )) return;
     this.error.set('');
     this.cargando.set(true);
 
@@ -158,7 +163,14 @@ export class Solicitud {
     });
   }
 
+  // ¿Queda algún activo financiero esperando al validador externo?
+  esperaValidador(): boolean {
+    return this.solicitud().entregas.some(e => e.estado === 'PENDIENTE_VALIDADOR');
+  }
+
   etiquetaEntrega(estado: string): string {
-    return estado === 'AUTORIZADA' ? 'Autorizado' : 'En espera de aprobación del validador';
+    if (estado === 'AUTORIZADA') return 'Autorizado';
+    if (estado === 'RECHAZADA') return 'No aprobado por el validador';
+    return 'En espera de aprobación del validador';
   }
 }

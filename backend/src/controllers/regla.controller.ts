@@ -4,6 +4,7 @@ import { Request, Response } from 'express';
 import { DIAS_INACTIVIDAD_MAX, DIAS_INACTIVIDAD_MIN, PERIODOS_ESPERA_VALIDOS } from '../models/regla.model';
 import { contarBeneficiarios, guardarRegla, obtenerRegla, sugerirDias } from '../services/regla.service';
 import { limiteDeHerederos } from '../services/suscripcion.service';
+import { obtenerValidador } from '../services/validador.service';
 
 export async function verRegla(_req: Request, res: Response) {
   try {
@@ -65,6 +66,12 @@ export async function configurarRegla(req: Request, res: Response) {
     const limite = await limiteDeHerederos(res.locals.usuarioId);
     if (limite !== null && minConfirmaciones > limite) {
       res.status(400).json({ mensaje: `Tu plan permite hasta ${limite} herederos: no puedes pedir más confirmaciones` });
+      return;
+    }
+
+    // Con validador externo, primero hay que registrar a esa persona
+    if (requiereValidador && !(await obtenerValidador(res.locals.usuarioId))) {
+      res.status(400).json({ mensaje: 'Registra primero a tu validador externo' });
       return;
     }
 

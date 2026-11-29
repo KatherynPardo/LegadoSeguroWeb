@@ -25,18 +25,25 @@ Esta carpeta contiene **toda la información de la base de datos**: el esquema, 
 | `migrations/019_alerta_inactividad.sql` | Alerta previa al propietario con plazo de gracia: tabla `alerta_inactividad` y `regla_liberacion.dias_gracia` |
 | `migrations/020_usuario_inactivo_demo.sql` | Datos de PRUEBA: un propietario inactivo hace 200 días, con un heredero verificado, para ver el monitoreo sin esperar |
 | `migrations/021_quitar_clave_heredero.sql` | Elimina `beneficiario.clave_acceso_hash` (el heredero entra con código por correo) |
+| `migrations/022_consentimiento_biometrico.sql` | Guarda la fecha y la IP del consentimiento de la selfie del heredero (Ley 29733) |
+| `migrations/023_pagos_niubiz.sql` | Pagos con Niubiz: número de pedido único y resultado de la autorización en `pago` |
+| `migrations/024_guia_asistente.sql` | Carga los 12 temas de `guia_legal` y sus palabras clave para el asistente virtual |
+| `migrations/025_libro_reclamaciones.sql` | Crea `reclamo` (libro de reclamaciones) y su correlativo LR-AÑO-NNNNNN |
+| `migrations/026_comprobante_pago.sql` | Datos de la autorización y del comprobante (boleta o factura) en `pago` |
+| `migrations/027_correlativo_sin_saltos.sql` | Crea `comprobante_serie`: correlativos de boleta y factura sin saltos |
+| `migrations/028_reporte_fallecimiento.sql` | Fecha de fallecimiento y observación en `reporte_fallecimiento`, un solo reporte pendiente por heredero y RLS en las tablas del validador |
 
 ## Cómo ejecutarlas
 
 1. Entra a tu proyecto en [supabase.com](https://supabase.com).
 2. Abre **SQL Editor** y pulsa **New query**.
 3. Pega el contenido de `001_esquema_inicial.sql` y pulsa **Run**.
-4. Repite con `002` a `021`, **en ese orden**: cada una depende de la anterior.
-5. En **Table Editor** debes ver 33 tablas: las 24 del modelo original más `entidad_financiera`, `historial_monto`, `codigo_verificacion`, `requisito_documental`, `documento_heredero`, `verificacion_beneficiario`, `requisito_tipo`, `detalle_tarjeta` y `alerta_inactividad`.
+4. Repite con `002` a `028`, **en ese orden**: cada una depende de la anterior.
+5. En **Table Editor** debes ver 35 tablas: las 24 del modelo original más `entidad_financiera`, `historial_monto`, `codigo_verificacion`, `requisito_documental`, `documento_heredero`, `verificacion_beneficiario`, `requisito_tipo`, `detalle_tarjeta`, `alerta_inactividad`, `reclamo` y `comprobante_serie`.
 
 > Cada archivo se ejecuta **una sola vez**. Si lo corres de nuevo dará error de "ya existe".
 
-## Las tablas, por módulo (24 originales + 9 nuevas)
+## Las tablas, por módulo (24 originales + 11 nuevas)
 
 | Módulo | Tablas |
 |---|---|
@@ -44,7 +51,8 @@ Esta carpeta contiene **toda la información de la base de datos**: el esquema, 
 | Activos y beneficiarios | `tipo_activo`, `activo_digital`, `beneficiario`, `activo_beneficiario`, `validador_externo`, `entidad_financiera` *(008)*, `historial_monto` *(008)*, `requisito_documental` *(014)*, `documento_heredero` *(014)*, `requisito_tipo` *(016)*, `detalle_tarjeta` *(016)* |
 | Reglas y proceso de liberación | `regla_liberacion`, `reporte_fallecimiento`, `proceso_liberacion`, `proceso_activo`, `confirmacion_beneficiario`, `validacion_externa`, `objecion`, `entrega` |
 | Orientación legal y notificaciones | `guia_legal`, `orientacion_legal_generada`, `notificacion` |
-| Suscripciones y pagos | `plan`, `suscripcion`, `pago` |
+| Suscripciones y pagos | `plan`, `suscripcion`, `pago`, `comprobante_serie` *(027)* |
+| Atención al cliente | `reclamo` *(025)* |
 
 ## Seguridad
 

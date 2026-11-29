@@ -26,3 +26,10 @@ export interface ReglaConContexto {
     limiteHerederos: number | null; // límite del plan (null = sin límite)
     maxConfirmaciones: number;      // lo máximo que se puede pedir
 }
+
+// Validador externo: persona de confianza que aprueba la entrega de los activos financieros
+export interface Validador {
+    nombres: string;
+    correo: string;
+    telefono: string | null;
+}

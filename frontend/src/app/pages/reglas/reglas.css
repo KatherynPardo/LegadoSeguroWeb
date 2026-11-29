@@ -181,3 +181,27 @@ label {
   color: var(--tx-suave);
   font-size: 0.875rem;
 }
+
+/* Datos del validador externo */
+.validador {
+  margin: 8px 0 16px;
+  padding: 16px;
+  border: 1px solid var(--borde);
+  border-radius: 10px;
+  background: var(--bg-suave);
+}
+
+.validador legend {
+  float: none;
+  width: auto;
+  margin: 0;
+  padding: 0 6px;
+  font-size: 1rem;
+  font-weight: 700;
+}
+
+.validador label {
+  display: block;
+  margin-top: 10px;
+  font-weight: 600;
+}

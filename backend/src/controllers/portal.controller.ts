@@ -162,8 +162,13 @@ export async function quitarFoto(req: Request, res: Response) {
   if (!ids) return;
 
   try {
-    await eliminarSelfie(res.locals.correoHeredero, ids.idProceso, ids.idBeneficiario);
-    res.json({ mensaje: 'Foto eliminada' });
+    const r = await eliminarSelfie(res.locals.correoHeredero, ids.idProceso, ids.idBeneficiario);
+    res.json({
+      mensaje: r.confirmacionAnulada
+        ? 'Foto eliminada y consentimiento retirado. Tu confirmación quedó anulada: para participar, toma otra foto y confirma de nuevo.'
+        : 'Foto eliminada y consentimiento retirado',
+      ...r
+    });
   } catch (error) {
     responderError(error, res, 'eliminar la foto');
   }

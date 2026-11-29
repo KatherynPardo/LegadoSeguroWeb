@@ -4,6 +4,7 @@ import {
 } from '../controllers/admin.controller';
 import { obtenerCatalogo, registrarRequisito, modificarRequisito } from '../controllers/documento.controller';
 import { descargarComprobanteAdmin, enviarRespuesta, marcarEnProceso, obtenerPagos, obtenerReclamos } from '../controllers/bandeja.controller';
+import { aprobar, obtenerReportes, rechazar } from '../controllers/fallecimiento.controller';
 import { actualizarEstadoPlan, modificarPlan, obtenerPlanes, registrarPlan } from '../controllers/plan.controller';
 
 const router = Router();
@@ -26,5 +27,8 @@ router.get('/pagos/:numeroPedido/comprobante', descargarComprobanteAdmin); // GE
 router.get('/reclamos', obtenerReclamos);                                // GET /api/admin/reclamos
 router.patch('/reclamos/:id/en-proceso', marcarEnProceso);               // PATCH /api/admin/reclamos/:id/en-proceso
 router.post('/reclamos/:id/respuesta', enviarRespuesta);                 // POST /api/admin/reclamos/:id/respuesta
+router.get('/fallecimientos', obtenerReportes);                          // GET /api/admin/fallecimientos
+router.post('/fallecimientos/:id/aprobar', aprobar);                     // abre el proceso de liberación
+router.post('/fallecimientos/:id/rechazar', rechazar);                   // con el motivo
 
 export default router;

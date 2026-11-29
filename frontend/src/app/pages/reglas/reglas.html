@@ -81,6 +81,19 @@
         </label>
       </div>
 
+      @if (regla.requiereValidador) {
+      <fieldset class="validador">
+        <legend>Tu validador externo</legend>
+        <p class="ayuda">Por ejemplo, tu abogado, notario o un familiar de confianza que no sea heredero. Cuando se libere tu legado, recibirá un correo y entrará a su propio portal con un código para aprobar o rechazar la entrega de tus activos financieros.</p>
+        <label for="valNombres">Nombre completo</label>
+        <input id="valNombres" name="valNombres" class="form-control" required minlength="3" maxlength="100" [(ngModel)]="validador.nombres" />
+        <label for="valCorreo">Correo</label>
+        <input id="valCorreo" name="valCorreo" type="email" class="form-control" required maxlength="150" [(ngModel)]="validador.correo" />
+        <label for="valTelefono">Teléfono (opcional)</label>
+        <input id="valTelefono" name="valTelefono" class="form-control" maxlength="9" pattern="[0-9]{9}" inputmode="numeric" [(ngModel)]="validador.telefono" />
+      </fieldset>
+      }
+
       @if (totalBeneficiarios === 0) {
       <p class="error-form">Primero designa al menos un beneficiario en "Mis Herederos".</p>
       }

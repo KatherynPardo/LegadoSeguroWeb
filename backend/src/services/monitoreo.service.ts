@@ -98,16 +98,25 @@ async function enviarAlerta(c: Inactivo): Promise<void> {
 }
 
 async function iniciarProceso(c: Inactivo): Promise<void> {
+  await crearProceso(
+    c.id_usuario, c.id_regla, `Inactividad superior a ${c.dias_inactividad} días`,
+    `El sistema detectó inactividad de más de ${c.dias_inactividad} días`
+  );
+}
+
+// Abre un proceso de liberación con todos los activos vigentes del propietario y avisa a todos.
+// Lo usan el monitoreo de inactividad y la aprobación de un reporte de fallecimiento (idReporte).
+export async function crearProceso(idUsuario: number, idRegla: number, motivo: string, descripcion: string, idReporte: number | null = null): Promise<number> {
   let idProcesoCreado = 0;
   const cliente = await pool.connect();
   try {
     await cliente.query('BEGIN');
 
     const proceso = await cliente.query(
-      `INSERT INTO proceso_liberacion (id_usuario_propietario, id_regla, estado, motivo)
-       VALUES ($1, $2, 'DETECTADO', $3)
+      `INSERT INTO proceso_liberacion (id_usuario_propietario, id_regla, estado, motivo, id_reporte_origen)
+       VALUES ($1, $2, 'DETECTADO', $3, $4)
        RETURNING id_proceso`,
-      [c.id_usuario, c.id_regla, `Inactividad superior a ${c.dias_inactividad} días`]
+      [idUsuario, idRegla, motivo, idReporte]
     );
     const idProceso = proceso.rows[0].id_proceso;
     idProcesoCreado = idProceso;
@@ -116,7 +125,7 @@ async function iniciarProceso(c: Inactivo): Promise<void> {
     await cliente.query(
       `INSERT INTO proceso_activo (id_proceso, id_activo, estado)
        SELECT $1, id_activo, 'PENDIENTE' FROM activo_digital WHERE id_usuario = $2 AND estado = 'ACTIVO'`,
-      [idProceso, c.id_usuario]
+      [idProceso, idUsuario]
     );
 
     // Cada beneficiario asignado a un activo debe confirmar por ese activo
@@ -126,13 +135,13 @@ async function iniciarProceso(c: Inactivo): Promise<void> {
        FROM activo_beneficiario ab
        JOIN activo_digital a ON a.id_activo = ab.id_activo
        WHERE a.id_usuario = $2 AND a.estado = 'ACTIVO' AND ab.estado = 'ACTIVO'`,
-      [idProceso, c.id_usuario]
+      [idProceso, idUsuario]
     );
 
     await cliente.query(
       `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion)
        VALUES ($1, 'INICIAR_PROCESO', 'proceso_liberacion', $2, $3)`,
-      [c.id_usuario, idProceso, `El sistema detectó inactividad de más de ${c.dias_inactividad} días`]
+      [idUsuario, idProceso, descripcion]
     );
 
     await cliente.query('COMMIT');
@@ -145,4 +154,5 @@ async function iniciarProceso(c: Inactivo): Promise<void> {
 
   // Con el proceso ya guardado, se avisa al propietario y a los herederos
   await avisarInicioProceso(idProcesoCreado);
+  return idProcesoCreado;
 }

@@ -12,6 +12,7 @@
     @for (t of pestanas; track t) {
     <button type="button" role="tab" [attr.aria-selected]="pestana() === t" [class.activa]="pestana() === t" (click)="pestana.set(t)">
       {{ t }}@if (t === 'Reclamos' && pendientes() > 0) { <span class="contador">{{ pendientes() }}</span> }
+      @if (t === 'Fallecimientos' && reportesPendientes() > 0) { <span class="contador">{{ reportesPendientes() }}</span> }
     </button>
     }
   </nav>
@@ -145,6 +146,34 @@
         </tr>
         } @empty {
         <tr><td colspan="7" class="vacio">No hay hojas de reclamación.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  @if (pestana() === 'Fallecimientos') {
+  <h2 class="subtitulo">Reportes de fallecimiento</h2>
+  <div class="tarjeta">
+    <p class="nota-tipos">Los envía un heredero validado desde su portal. Al aprobar uno se abre el proceso de liberación sin esperar los días de inactividad; el titular recibe un aviso y puede cancelarlo si está bien. Si el titular inició sesión después del reporte, sigue activo: el reporte debe rechazarse.</p>
+    <table class="tabla">
+      <thead><tr><th>Reportado</th><th>Titular</th><th>Heredero que reporta</th><th>Fallecimiento</th><th>Acta</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        @for (r of reportes(); track r.id) {
+        <tr>
+          <td>{{ r.fechaReporte | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="nombre">{{ r.titular }}<span class="correo-chico">DNI {{ r.dniTitular }}</span></td>
+          <td>{{ r.heredero }}<span class="correo-chico">{{ r.parentesco }} · {{ r.correoHeredero }}</span></td>
+          <td>{{ r.fechaFallecimiento | date:'dd/MM/yyyy' }}</td>
+          <td>{{ r.documento }}</td>
+          <td>
+            <span class="estado-pago" [class.ok]="r.estado === 'APROBADO'" [class.mal]="r.estado === 'RECHAZADO'">{{ r.estado }}</span>
+            @if (r.estado === 'PENDIENTE' && entroDespues(r)) { <span class="correo-chico inactivo">El titular entró después</span> }
+          </td>
+          <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirReporte(r)">{{ r.estado === 'PENDIENTE' ? 'Revisar' : 'Ver' }}</button></td>
+        </tr>
+        } @empty {
+        <tr><td colspan="7" class="vacio">No hay reportes de fallecimiento.</td></tr>
         }
       </tbody>
     </table>
@@ -347,6 +376,42 @@
       <button type="submit" class="btn btn-primary" [disabled]="fr.invalid">Responder y cerrar</button>
     </div>
   </form>
+  }
+  }
+</app-modal>
+
+<app-modal titulo="Reporte de fallecimiento" [abierto]="!!reporteAbierto()" [ancho]="true" (cerrar)="reporteAbierto.set(null)">
+  @if (reporteAbierto(); as r) {
+  <dl class="detalle-reclamo">
+    <div><dt>Titular</dt><dd>{{ r.titular }} · DNI {{ r.dniTitular }}</dd></div>
+    <div><dt>Reportado por</dt><dd>{{ r.heredero }} ({{ r.parentesco }}) · {{ r.correoHeredero }}</dd></div>
+    <div><dt>Fecha de fallecimiento declarada</dt><dd>{{ r.fechaFallecimiento | date:'dd/MM/yyyy' }}</dd></div>
+    <div><dt>N.° de acta o certificado de defunción</dt><dd>{{ r.documento }}</dd></div>
+    <div><dt>Reporte enviado</dt><dd>{{ r.fechaReporte | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+    <div>
+      <dt>Último ingreso del titular</dt>
+      <dd [class.inactivo]="entroDespues(r)">
+        {{ r.ultimoAcceso ? (r.ultimoAcceso | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}@if (entroDespues(r)) { · entró después del reporte: sigue activo }
+      </dd>
+    </div>
+    <div><dt>Regla de liberación</dt><dd>{{ r.tieneRegla ? 'Activa' : 'No tiene: no se puede abrir el proceso' }}</dd></div>
+    @if (r.estado !== 'PENDIENTE') {
+    <div><dt>Revisión</dt><dd>{{ r.estado }}@if (r.fechaRevision) { el {{ r.fechaRevision | date:'dd/MM/yyyy HH:mm' }} }@if (r.observacion) { · {{ r.observacion }} }@if (r.idProceso) { · proceso N.° {{ r.idProceso }} }</dd></div>
+    }
+  </dl>
+
+  @if (mensajeReporte()) { <p class="ok-form">{{ mensajeReporte() }}</p> }
+
+  @if (r.estado === 'PENDIENTE') {
+  <div class="campos">
+    <label for="motivoRechazo">Motivo, si lo rechazas (se envía al heredero)</label>
+    <textarea id="motivoRechazo" name="motivoRechazo" class="form-control" rows="3" maxlength="300" [(ngModel)]="motivoRechazo"></textarea>
+    @if (errorReporte()) { <p class="error-form">{{ errorReporte() }}</p> }
+    <div class="botones-form">
+      <button type="button" class="btn btn-outline-secondary" [disabled]="motivoRechazo.trim().length < 10" (click)="rechazarReporte(r)">Rechazar</button>
+      <button type="button" class="btn btn-primary" [disabled]="!r.tieneRegla" (click)="aprobarReporte(r)">Aprobar y abrir el proceso</button>
+    </div>
+  </div>
   }
   }
 </app-modal>

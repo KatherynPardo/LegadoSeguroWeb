@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { Observable, tap } from 'rxjs';
 import { API_URL } from '../core/api.config';
-import { ChecklistHeredero, SesionPortal, Solicitud } from '../models/documento.model';
+import { ChecklistHeredero, DatosReporte, SesionPortal, Solicitud } from '../models/documento.model';
 
 const CLAVE_TOKEN = 'lg_portal_token';
 const CLAVE_HEREDERO = 'lg_portal_heredero';
@@ -68,6 +68,11 @@ export class PortalService {
 
     avisarListos(idBeneficiario: number): Observable<{ mensaje: string }> {
         return this.http.post<{ mensaje: string }>(`${this.apiUrl}/documentos/${idBeneficiario}/listos`, {});
+    }
+
+    // Reporta el fallecimiento de quien lo designó (lo revisa el administrador)
+    reportarFallecimiento(idBeneficiario: number, datos: DatosReporte): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/fallecimiento/${idBeneficiario}`, datos);
     }
 
     salir(): void {

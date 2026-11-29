@@ -73,6 +73,8 @@ Tabla: Requerimientos funcionales
 | RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago que el administrador configura (precio y límite de herederos), y avisa cuándo mejorar de plan. |
 | RF-11 | El propietario consulta su dashboard, sus reportes y su historial. |
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
+| RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
+| RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
 
 ### 1.7 Requerimientos no funcionales
 
@@ -516,9 +518,11 @@ Aviso de fallecimiento hecho por un beneficiario (segundo disparador del proceso
 | id_beneficiario_reportante | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
 | id_usuario_revisor | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
 | fecha_reporte | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del reporte. |
-| documentacion_adjunta | VARCHAR(300) | — | Puede ser vacío | Referencia a la documentación presentada. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| documentacion_adjunta | VARCHAR(300) | — | Puede ser vacío | Número del acta o certificado de defunción declarado. |
+| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | PENDIENTE, APROBADO o RECHAZADO. |
 | fecha_revision | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de la revisión. |
+| fecha_fallecimiento | DATE | — | Puede ser vacío | Fecha de fallecimiento declarada por el heredero (migración 028). |
+| observacion | VARCHAR(300) | — | Puede ser vacío | Motivo del rechazo escrito por el administrador (migración 028). |
 
 #### requisito_documental
 
@@ -3045,7 +3049,7 @@ Acción:
 2. En `guardarSelfie`, recibir el consentimiento y la IP, y rechazar el pedido si no hay consentimiento.
 3. En el controlador, leer `req.body.consentimiento === true` y obtener la IP con `obtenerIp(req)`.
 4. En el frontend, mostrar el texto del consentimiento con una casilla, apagar el botón **Tomar selfie** hasta que se marque y enviar el valor junto con la foto.
-5. Permitir que el heredero elimine su foto si se equivocó (antes de confirmar): crear `eliminarSelfie`, la ruta `DELETE .../selfie` y el botón **Eliminar foto y volver a subirla**. Al eliminar la foto también se retira el consentimiento.
+5. Permitir que el heredero elimine su foto y retire su consentimiento mientras el legado no se libere: crear `eliminarSelfie`, la ruta `DELETE .../selfie` y los botones **Eliminar foto y volver a subirla** (antes de confirmar) y **Retirar mi consentimiento y eliminar la foto** (después de confirmar, con un aviso previo). Si ya había confirmado, su confirmación se anula en la misma transacción y el proceso se vuelve a evaluar: si con eso ya no alcanzan las confirmaciones, vuelve de `EN_ESPERA` a `EN_CONFIRMACION`. Cada retiro queda en la auditoría (`RETIRAR_CONSENTIMIENTO`).
 Comando:
 ```
 -- supabase/migrations/022_consentimiento_biometrico.sql
@@ -3091,11 +3095,14 @@ cambiarConsentimiento(evento: Event): void {
 }
 // ... y al enviar: this.portal.enviarSelfie(this.solicitud(), imagen, this.acepta())
 
-// backend/src/services/liberacion.service.ts: eliminar la foto y retirar el consentimiento (fragmento)
-if (confirmada.rows.length > 0) throw new ReglaLiberacion('Ya confirmaste tu participación: no puedes eliminar tu foto', 409);
-await pool.query(`UPDATE verificacion_beneficiario
+// backend/src/services/liberacion.service.ts: eliminar la foto y retirar el consentimiento (fragmento, dentro de una transacción)
+await cliente.query(`UPDATE verificacion_beneficiario
   SET selfie_cifrada = NULL, fecha_selfie = NULL, fecha_consentimiento = NULL, ip_consentimiento = NULL
   WHERE id_proceso = $1 AND id_beneficiario = $2 AND selfie_cifrada IS NOT NULL`, [idProceso, idBeneficiario]);
+// Si ya había confirmado, su confirmación se anula: la foto era parte de su verificación
+await cliente.query(`UPDATE confirmacion_beneficiario SET resultado = 'PENDIENTE', fecha = NULL
+  WHERE id_proceso = $1 AND id_beneficiario = $2 AND resultado = 'CONFIRMADA'`, [idProceso, idBeneficiario]);
+estado = await reevaluarProceso(cliente, idProceso); // EN_ESPERA vuelve a EN_CONFIRMACION si ya no alcanzan
 
 // backend/src/routes/portal.routes.ts (fragmento)
 router.delete('/solicitudes/:idProceso/:idBeneficiario/selfie', verificarHeredero, quitarFoto);
@@ -3133,6 +3140,18 @@ en la base: selfie = false, consentimiento = false
 
 > DELETE /api/portal/solicitudes/:idProceso/:idBeneficiario/selfie  (otra vez)
 409 {"mensaje":"No tienes una foto guardada"}
+```
+![Después de confirmar: el heredero puede retirar su consentimiento mientras el legado no se libere](docs/capturas/mejora-consentimiento.png)
+resultado: Retirar el consentimiento después de confirmar (29/11/2026, propietario y heredero de prueba creados y borrados por el script de pruebas)
+```resultado
+> POST .../confirmar
+200 {"estadoProceso":"EN_ESPERA"}
+
+> DELETE .../selfie
+200 {"mensaje":"Foto eliminada y consentimiento retirado. Tu confirmación quedó anulada: para participar, toma otra foto y confirma de nuevo.","confirmacionAnulada":true,"estadoProceso":"EN_CONFIRMACION"}
+
+> GET /api/portal/solicitudes
+selfieTomada = false, confirmado = false
 ```
 Resultado esperado: Sin consentimiento no se guarda ninguna foto; con consentimiento, la foto queda cifrada (`enc:`) junto con la fecha y la IP de la aceptación.
 Error frecuente: El botón **Tomar selfie** aparece apagado y no deja elegir la foto.
@@ -3201,7 +3220,7 @@ Verificación: Subir una foto de un animal y comprobar que se rechaza; subir un 
 :::paso 7.14.5 Liberar el legado al terminar la espera
 Objetivo: Entregar los activos a los herederos que confirmaron cuando termina la espera final.
 Acción: Crear `liberarProcesosListos` (se ejecuta dentro del monitoreo, módulo 7.5) y `liberar`, que crea las entregas.
-Explicación: Cuando el período de espera termina y no hay objeciones abiertas, el proceso pasa a `LIBERADO` y se crea una entrega por cada activo y heredero que confirmó. Los activos financieros quedan en `PENDIENTE_VALIDADOR` si la regla exige un validador externo (pendiente de construir); el resto pasa a `AUTORIZADA`. Todo ocurre en una transacción y después se avisa por correo a cada heredero.
+Explicación: Cuando el período de espera termina y no hay objeciones abiertas, el proceso pasa a `LIBERADO` y se crea una entrega por cada activo y heredero que confirmó. Los activos financieros quedan en `PENDIENTE_VALIDADOR` si la regla exige un validador externo (procedimiento 7.19); el resto pasa a `AUTORIZADA`. Todo ocurre en una transacción y después se avisa por correo a cada heredero.
 Evidencia:
 resultado: Estructura de la tabla entrega, donde se guarda lo que recibe cada heredero (consulta a la base)
 ```resultado
@@ -3379,6 +3398,185 @@ Resultado esperado: El heredero pendiente entra, ve "Solicitud pendiente", valid
 Verificación: Con `heredero.demo@example.com` (DNI `12345670`), dejado como pendiente, recorrer el flujo.
 :::
 
+### 7.17 Módulo: Mi perfil
+
+**Objetivo del módulo:** que el propietario actualice sus datos de contacto y su contraseña. **Requerimiento que atiende:** RF-01. **Archivos creados:** `services/perfil.service.ts`, `controllers/perfil.controller.ts` y `routes/perfil.routes.ts` en el backend; `pages/perfil` y `services/perfil.service.ts` en el frontend.
+
+:::paso 7.17.1 Ver y editar los datos personales y cambiar la contraseña
+Objetivo: Que el usuario con sesión vea sus datos, corrija nombres, apellidos, correo y teléfono, y cambie su contraseña sabiendo la actual.
+Acción: Generar con Angular CLI las piezas nuevas (comandos al inicio de **Comando / código**); crear en el backend `obtenerPerfil`, `actualizarPerfil` y `cambiarPassword` con las rutas `GET /api/perfil`, `PUT /api/perfil` y `PUT /api/perfil/password` (todas con sesión); y en el frontend la pantalla `/perfil`, a la que se entra pulsando el nombre del usuario en el menú.
+Comando:
+```
+# Terminal, dentro de la carpeta frontend
+ng generate component pages/perfil --skip-tests
+ng generate service services/perfil --type=service --skip-tests
+ng generate interface models/perfil --type=model
+
+// backend/src/routes/perfil.routes.ts
+router.get('/', verPerfil);                // GET /api/perfil
+router.put('/', editarPerfil);             // PUT /api/perfil
+router.put('/password', editarPassword);   // PUT /api/perfil/password
+
+// backend/src/services/perfil.service.ts (fragmento)
+export async function cambiarPassword(actual: string, nueva: string, idUsuario: number): Promise<boolean> {
+  const fila = await pool.query('SELECT password_hash FROM usuario WHERE id_usuario = $1', [idUsuario]);
+  if (!fila.rows[0]) return false;
+  const coincide = await bcrypt.compare(actual, fila.rows[0].password_hash);
+  if (!coincide) return false;
+  const nuevoHash = await bcrypt.hash(nueva, 10);
+  await pool.query('UPDATE usuario SET password_hash = $1 WHERE id_usuario = $2', [nuevoHash, idUsuario]);
+  return true;
+}
+```
+Explicación: El id del usuario sale siempre del token (`res.locals.usuarioId`), nunca del navegador, así que cada uno solo puede leer y cambiar su propio perfil. El DNI se muestra pero no se edita, porque se validó con RENIEC al registrarse. Nombres, apellidos y correo son obligatorios; el teléfono, si se escribe, debe tener 9 dígitos; si el correo ya lo usa otra cuenta, el backend responde 409. Para cambiar la contraseña hay que escribir la actual (se compara con su hash bcrypt) y una nueva de al menos 6 caracteres, que se guarda también como hash.
+Evidencia:
+![Mi perfil: datos personales y cambio de contraseña](docs/capturas/28-perfil.png)
+Resultado esperado: Al guardar aparece la confirmación y el nombre nuevo se ve en el menú; al cambiar la contraseña, la siguiente sesión se inicia con la nueva.
+Error frecuente: Al cambiar la contraseña aparece "La contraseña actual es incorrecta".
+Solución: Escribir la contraseña con la que se inicia sesión hoy; si no se recuerda, cerrar sesión y usar "¿Olvidaste tu contraseña?" (procedimiento 7.12.1).
+Verificación: `PUT /api/perfil` con un correo de otra cuenta responde 409, con un teléfono de 8 dígitos responde 400, y `PUT /api/perfil/password` con una contraseña actual equivocada responde 400.
+:::
+
+### 7.18 Módulo: Reporte de fallecimiento por el heredero
+
+**Objetivo del módulo:** que el proceso de liberación no dependa solo de la inactividad: un heredero validado puede reportar el fallecimiento del titular y el administrador lo revisa. **Requerimiento que atiende:** RF-13. **Archivos creados:** `supabase/migrations/028_reporte_fallecimiento.sql`; `services/fallecimiento.service.ts` y `controllers/fallecimiento.controller.ts` en el backend; el formulario en `pages/portal` y la pestaña **Fallecimientos** en `pages/admin`.
+
+:::paso 7.18.1 Reportar el fallecimiento desde el portal del heredero
+Objetivo: Que el heredero avise que falleció quien lo designó, con la fecha y el número del acta de defunción, bajo declaración jurada.
+Acción:
+1. Ejecutar `028_reporte_fallecimiento.sql`: agrega a `reporte_fallecimiento` (tabla que ya existía sin uso desde la migración 001) la fecha de fallecimiento y la observación del administrador, y un índice único que impide dos reportes pendientes del mismo heredero.
+2. Crear `reportarFallecimiento` y la ruta `POST /api/portal/fallecimiento/:idBeneficiario` (sesión de heredero, máximo 5 por minuto).
+3. Agregar al checklist de cada designación el estado del último reporte y si se puede reportar; en el portal, mostrar el enlace **¿Falleció…? Reportar fallecimiento** con su formulario.
+Comando:
+```
+-- supabase/migrations/028_reporte_fallecimiento.sql (fragmento)
+ALTER TABLE reporte_fallecimiento
+  ADD COLUMN IF NOT EXISTS fecha_fallecimiento DATE,
+  ADD COLUMN IF NOT EXISTS observacion         VARCHAR(300);
+CREATE UNIQUE INDEX IF NOT EXISTS uq_reporte_pendiente
+  ON reporte_fallecimiento (id_beneficiario_reportante) WHERE estado = 'PENDIENTE';
+
+// backend/src/routes/portal.routes.ts
+router.post('/fallecimiento/:idBeneficiario', verificarHeredero, limitarPorMinuto(5), reportar);
+```
+Explicación: Solo puede reportar un heredero cuyo correo ya está validado (no uno con la designación reservada), y solo si el titular no tiene un proceso abierto ni otro reporte en revisión. La fecha no puede ser futura, el acta debe tener de 4 a 30 letras, números o guiones, y la declaración jurada es obligatoria. Para protegerse de un reporte falso, el titular recibe un correo en ese momento: si está bien, basta con que inicie sesión, porque el administrador ve que entró después del reporte.
+Evidencia:
+![Formulario del reporte de fallecimiento en el portal del heredero](docs/capturas/mejora-fallecimiento-portal.png)
+resultado: Respuestas reales del backend (29/11/2026, datos de prueba borrados al terminar)
+```resultado
+> POST /api/portal/fallecimiento/:id  (fecha de mañana)
+400 {"mensaje":"Escribe una fecha de fallecimiento válida (no puede ser futura)"}
+> POST /api/portal/fallecimiento/:id  (declaracion: false)
+400 {"mensaje":"Debes declarar que la información es verdadera"}
+> POST /api/portal/fallecimiento/:id  (fecha 2026-11-20, acta ACTA-2026-001234)
+201 {"mensaje":"Reporte enviado. El administrador lo revisará y te avisaremos por correo."}
+> POST /api/portal/fallecimiento/:id  (otra vez)
+409 {"mensaje":"Ya hay un reporte en revisión o un proceso de liberación en curso"}
+```
+Resultado esperado: El reporte queda PENDIENTE, el portal muestra "Tu reporte … está en revisión" y el titular recibe el aviso.
+Error frecuente: El enlace para reportar no aparece.
+Solución: Aparece solo si el heredero ya validó su correo y el titular no tiene un proceso abierto ni otro reporte en revisión.
+Verificación: En `reporte_fallecimiento` hay una fila PENDIENTE con la fecha y el acta, y en la auditoría queda `REPORTAR_FALLECIMIENTO`.
+:::
+
+:::paso 7.18.2 Revisar el reporte y abrir el proceso de liberación
+Objetivo: Que el administrador apruebe o rechace el reporte; al aprobarlo, se abre el proceso de liberación sin esperar los días de inactividad.
+Acción: Crear `listarReportes`, `aprobarReporte` y `rechazarReporte` con las rutas `GET /api/admin/fallecimientos`, `POST /api/admin/fallecimientos/:id/aprobar` y `POST /api/admin/fallecimientos/:id/rechazar`. Separar del monitoreo la función `crearProceso` (monitoreo.service.ts) para que la usen tanto la inactividad como el reporte. Agregar la pestaña **Fallecimientos** con su contador y la ventana de revisión.
+Comando:
+```
+// backend/src/services/monitoreo.service.ts: la usan la inactividad y el reporte aprobado
+export async function crearProceso(idUsuario: number, idRegla: number, motivo: string, descripcion: string,
+                                   idReporte: number | null = null): Promise<number>
+
+// backend/src/services/fallecimiento.service.ts (fragmento de aprobarReporte)
+return crearProceso(x.id_usuario, regla.rows[0].id_regla,
+  'Fallecimiento reportado por un heredero y revisado por el administrador',
+  `Se abrió el proceso por el reporte de fallecimiento N.° ${idReporte}`, idReporte);
+```
+Explicación: La ventana muestra el titular, quién reporta y su parentesco, la fecha y el acta declaradas, y el **último ingreso del titular**: si entró después del reporte, sigue activo y el reporte debe rechazarse (el motivo se escribe solo). Para aprobar, el titular debe tener una regla activa (el proceso usa su número de confirmaciones y su espera final) y no tener otro proceso abierto. El proceso queda enlazado al reporte (`id_reporte_origen`), los herederos confirman como siempre y el titular puede cancelarlo. Al rechazar, el motivo (10 a 300 caracteres) llega al heredero por correo y lo ve en su portal.
+Evidencia:
+![Pestaña Fallecimientos con el reporte pendiente](docs/capturas/mejora-fallecimiento-admin.png)
+![Ventana de revisión del reporte](docs/capturas/mejora-fallecimiento-revision.png)
+resultado: Respuestas reales del backend (29/11/2026)
+```resultado
+> POST /api/admin/fallecimientos/:id/rechazar  (observacion: "corto")
+400 {"mensaje":"Escribe el motivo del rechazo (entre 10 y 300 caracteres)"}
+> POST /api/admin/fallecimientos/:id/aprobar
+200 {"mensaje":"Reporte aprobado: se abrió el proceso de liberación N.° 8 y se avisó al titular y a sus herederos","idProceso":8}
+> POST /api/admin/fallecimientos/:id/aprobar  (otra vez)
+409 {"mensaje":"El reporte no existe o ya fue revisado"}
+en la base: proceso EN_CONFIRMACION, motivo "Fallecimiento reportado por un heredero y revisado por el administrador", id_reporte_origen = id del reporte
+```
+Resultado esperado: Con el reporte aprobado, el heredero ve en su portal la solicitud de liberación y su reporte "aprobado".
+Error frecuente: El botón **Aprobar y abrir el proceso** está apagado.
+Solución: El titular no tiene una regla de liberación activa; sin regla no se sabe cuántas confirmaciones pedir ni cuánto esperar.
+Verificación: `GET /api/admin/fallecimientos` con la sesión de un heredero responde 401; la auditoría registra `APROBAR_REPORTE` o `RECHAZAR_REPORTE` con la IP del administrador.
+:::
+
+### 7.19 Módulo: Validador externo
+
+**Objetivo del módulo:** que los activos financieros no se entreguen sin la aprobación de una persona de confianza que el titular eligió (por ejemplo, su abogado o notario). **Requerimiento que atiende:** RF-06 y RF-14. **Archivos creados:** `services/validador.service.ts`, `controllers/validador.controller.ts`, `routes/validador.routes.ts` y `middlewares/validador.middleware.ts` en el backend; el formulario en `pages/reglas` y la pantalla `pages/validador` (ruta `/validador`) en el frontend. Usa las tablas `validador_externo` y `validacion_externa`, que existían sin uso desde la migración 001.
+
+:::paso 7.19.1 Registrar al validador en la regla de liberación
+Objetivo: Que el titular, al activar "Requerir validador externo para activos financieros", indique quién será esa persona.
+Acción: Crear `obtenerValidador` y `guardarValidador` con las rutas `GET` y `PUT /api/reglas/validador`; en `configurarRegla`, rechazar la regla con validador si todavía no hay uno registrado; en la pantalla de Reglas, mostrar los datos del validador cuando el interruptor está encendido y guardarlos antes que la regla.
+Comando:
+```
+// backend/src/controllers/regla.controller.ts (fragmento)
+if (requiereValidador && !(await obtenerValidador(res.locals.usuarioId))) {
+  res.status(400).json({ mensaje: 'Registra primero a tu validador externo' });
+  return;
+}
+```
+Explicación: Cada titular tiene un solo validador activo: si cambia el correo se registra uno nuevo y el anterior queda INACTIVO. El validador no puede tener el correo del propio titular. El nombre es obligatorio, el correo debe ser válido y el teléfono, si se escribe, debe tener 9 dígitos.
+Evidencia:
+![Datos del validador externo en la pantalla de Reglas](docs/capturas/mejora-validador-regla.png)
+Resultado esperado: Al guardar aparece "Regla y validador guardados correctamente".
+Error frecuente: "Registra primero a tu validador externo".
+Solución: Completar nombre y correo del validador en el recuadro que aparece al encender el interruptor y volver a guardar.
+Verificación: `GET /api/reglas/validador` devuelve el nombre, el correo y el teléfono guardados.
+:::
+
+:::paso 7.19.2 Pedir la validación y decidir desde el portal del validador
+Objetivo: Que al liberarse el legado los activos financieros esperen la decisión del validador, quien entra a su propio portal con un código por correo.
+Acción:
+1. Al final de `liberar`, llamar a `solicitarValidacion`: si quedaron entregas `PENDIENTE_VALIDADOR`, crea la fila en `validacion_externa` y le envía un correo al validador con el enlace a `/validador`.
+2. Crear el ingreso con correo y código (propósito `VALIDADOR`), un token con `tipo: 'VALIDADOR'` y el middleware `verificarValidador`. El token de validador no sirve en las pantallas del propietario ni del heredero, y viceversa.
+3. Crear `solicitudesDelValidador` y `decidirValidacion` con las rutas `GET /api/validador/solicitudes` y `POST /api/validador/solicitudes/:id/decision`.
+4. Crear la pantalla `/validador` (misma apariencia que el portal del heredero, con su propia sesión en el navegador) y enseñarle al interceptor qué token usar en cada caso.
+Comando:
+```
+// backend/src/routes/index.ts
+router.use('/validador', validadorRoutes); // portal del validador externo (tiene su propia sesión)
+
+// backend/src/services/validador.service.ts (fragmento de decidirValidacion)
+await cliente.query(
+  "UPDATE entrega SET estado = $2, fecha_autorizacion = NOW() WHERE id_proceso = $1 AND estado = 'PENDIENTE_VALIDADOR'",
+  [idProceso, aprobar ? 'AUTORIZADA' : 'RECHAZADA']
+);
+```
+Explicación: El validador ve el motivo del proceso, la fecha de liberación y, si vino de un reporte, la fecha de fallecimiento y el acta; y por cada activo financiero, a quién va y si ese heredero validó su DNI y tomó la selfie. No ve las indicaciones ni los montos (siguen cifrados). Si aprueba, las entregas pasan a AUTORIZADA y el heredero ya ve las indicaciones; si rechaza (con un motivo de 10 a 300 caracteres), pasan a RECHAZADA. En los dos casos se avisa a los herederos por correo; los activos digitales se entregan siempre, sin esperar al validador. Cada decisión queda en la auditoría.
+Evidencia:
+![Portal del validador con el activo financiero por revisar](docs/capturas/mejora-validador-portal.png)
+![El heredero ve los dos activos autorizados después de la aprobación](docs/capturas/mejora-validador-heredero.png)
+resultado: Recorrido real de punta a punta (29/11/2026, propietario de prueba creado y borrado por el script)
+```resultado
+> POST /api/admin/monitoreo/ejecutar
+{"revisados":3,"alertas":0,"iniciados":0,"liberados":1}
+en la base: Correo personal (BAJA) AUTORIZADA · Cuenta de ahorros (FINANCIERA) PENDIENTE_VALIDADOR
+> POST /api/validador/solicitudes/:id/decision  (aprobar: false, sin motivo)
+400 {"mensaje":"Para rechazar, escribe el motivo (entre 10 y 300 caracteres)"}
+> POST /api/validador/solicitudes/:id/decision  (aprobar: true)
+200 {"mensaje":"Entrega aprobada: avisamos a los herederos"}
+> POST /api/validador/solicitudes/:id/decision  (otra vez)
+409 {"mensaje":"La validación no existe o ya fue decidida"}
+```
+Resultado esperado: Después de aprobar, el heredero ve la cuenta de ahorros como "Autorizado" con sus indicaciones.
+Error frecuente: El validador no recibe el código para entrar.
+Solución: El código solo se envía a un correo registrado como validador activo de algún titular; revisar que el titular haya guardado ese mismo correo en su regla.
+Verificación: Con el token de un propietario, `GET /api/validador/solicitudes` responde 401 ("Esta sesión no es de un validador"); con el de un validador, `GET /api/reglas` responde 401.
+:::
+
 ## 8. Integraciones externas
 
 Las integraciones son servicios de terceros que el sistema usa a través del backend. Las claves y tokens de cada uno viven solo en el archivo `.env`.
@@ -3531,6 +3729,44 @@ Resultado esperado: Con el pago aprobado se descarga `Boleta_B001-0000000N.pdf` 
 Error frecuente: Pedir el comprobante de un pago que no fue aprobado.
 Solución: El backend responde 409 "Solo los pagos aprobados tienen comprobante"; solo los pagos en estado COMPLETADO lo tienen.
 Verificación: En la tabla `pago` el pago aprobado tiene `serie`, `numero_comprobante` y `codigo_autorizacion`, y el PDF descargado coincide con esos datos.
+:::
+
+:::paso 8.4.5 Enviar el comprobante por correo al aprobarse el pago
+Objetivo: Que el cliente reciba su boleta o factura en PDF por correo apenas se aprueba el pago, como pide Niubiz para certificar al comercio.
+Acción:
+1. En `correo.service.ts`, permitir adjuntos en `enviarCorreo` (parámetro `adjuntos`, que se pasa a nodemailer como `attachments`).
+2. Hacer que `confirmarPago` devuelva `true` solo cuando el pago quedó aprobado y el plan activado.
+3. Crear `enviarComprobantePorCorreo` en `comprobante.service.ts`, que genera el mismo PDF de la descarga y lo envía con el detalle del pago.
+4. En el controlador que recibe la respuesta de Niubiz, llamarla sin esperar: el usuario vuelve a la aplicación de inmediato y un error del correo solo se registra en la consola.
+Comando:
+```
+// backend/src/controllers/suscripcion.controller.ts (fragmento)
+const aprobado = await confirmarPago(numeroPedido, token, obtenerIp(req));
+// El comprobante se envía en segundo plano: el usuario vuelve a la aplicación sin esperar al correo
+if (aprobado) {
+  enviarComprobantePorCorreo(numeroPedido).catch(e => console.error(`No se pudo enviar el comprobante del pedido ${numeroPedido}:`, e));
+}
+```
+Explicación: El correo lleva el plan, el pedido, el monto, la tarjeta enmascarada y el código de autorización, y adjunta `Boleta_B001-0000000N.pdf` (o la factura). Si el correo falla, el pago y el plan no se ven afectados y el comprobante se puede descargar desde Suscripción.
+Evidencia:
+resultado: Correo armado para el pedido aprobado en el sandbox el 29/11/2026 (modo consola, sin SMTP; el pago de prueba se borró después)
+```resultado
+--- CORREO (modo prueba, no se envió) ---
+Para: demo.inactivo@example.com
+Asunto: Tu boleta B001-00000001 de LegadoSeguro
+Hola Rosa,
+Tu pago fue aprobado y ya tienes el plan Premium.
+Pedido: 1041
+Monto: S/ 9.90
+Tarjeta: 491914******9067
+Código de autorización: 132952
+Adjuntamos tu boleta electrónica en PDF. También puedes descargarla cuando quieras desde Suscripción.
+Adjuntos: Boleta_B001-00000001.pdf
+```
+Resultado esperado: Tras un pago aprobado llega el correo con el PDF adjunto; tras uno rechazado no se envía nada.
+Error frecuente: No llega el correo, pero el pago sí se aprobó.
+Solución: Revisar la consola del backend ("No se pudo enviar el comprobante…") y la configuración SMTP (procedimiento 8.3); el comprobante sigue disponible en Suscripción.
+Verificación: Con `SMTP_HOST` vacío, la consola del backend muestra el correo con la línea `Adjuntos: Boleta_….pdf`.
 :::
 
 **Estados del pago.** `PENDIENTE` (creado, esperando a Niubiz), `PROCESANDO` (se está autorizando; evita cobrar dos veces), `COMPLETADO`, `DENEGADO`, `OBSERVADO` (el código está marcado como observado en `niubiz.json`; en el sandbox no apareció ninguno), `REVISAR` (falló algo después de autorizar y requiere revisión manual) y `EXPIRADO` (la compra no se completó). La confirmación es atómica: solo un pedido en `PENDIENTE` pasa a `PROCESANDO`, así un doble envío no cobra dos veces.
@@ -3688,6 +3924,22 @@ Tabla: Pruebas funcionales del backend
 | P-88 | Responder una hoja inexistente | 409 | 409 | Aprobado |
 | P-89 | Auditoría de la atención de una hoja | `ATENDER_RECLAMO` y `RESPONDER_RECLAMO` | Ambos registros | Aprobado |
 | P-90 | Menú a 768 px y 375 px como propietario y como administrador | Todas las opciones visibles, sin desplazamiento horizontal y con "Cerrar sesión" | 7 y 8 opciones visibles, sin desborde, botón visible | Aprobado |
+| P-91 | Regla con validador sin haberlo registrado | 400 | 400 "Registra primero a tu validador externo" | Aprobado |
+| P-92 | Validador con el correo del propio titular y con datos inválidos | 400 y 400 | 400 y 400 | Aprobado |
+| P-93 | Registrar el validador y verlo | 200 y sus datos | 200 y nombre, correo y teléfono | Aprobado |
+| P-94 | Token de propietario en el portal del validador y de validador en Reglas | 401 y 401 | 401 y 401 | Aprobado |
+| P-95 | Entrar al portal del validador con un código incorrecto | 400 | 400 | Aprobado |
+| P-96 | Reportar el fallecimiento con fecha futura, sin declaración y con acta inválida | 400 en los tres casos | 400, 400 y 400 | Aprobado |
+| P-97 | Reportar el fallecimiento y repetirlo | 201 y luego 409 | 201 y 409 | Aprobado |
+| P-98 | El administrador ve el reporte; un heredero intenta verlo | Reporte PENDIENTE con regla activa; 401 | Reporte PENDIENTE; 401 | Aprobado |
+| P-99 | Rechazar con motivo corto; aprobar dos veces | 400; 200 con el proceso abierto y luego 409 | 400; 200 (proceso N.° 8) y 409 | Aprobado |
+| P-100 | Proceso abierto por el reporte | EN_CONFIRMACION enlazado al reporte; el heredero ve su reporte aprobado | EN_CONFIRMACION, id_reporte_origen correcto | Aprobado |
+| P-101 | Confirmar y luego retirar el consentimiento | EN_ESPERA; luego 200, confirmación anulada y EN_CONFIRMACION | EN_ESPERA; 200, confirmacionAnulada true, EN_CONFIRMACION | Aprobado |
+| P-102 | Foto y consentimiento borrados; retirar otra vez | Columnas en NULL; 409 | NULL; 409 | Aprobado |
+| P-103 | Liberar con validador exigido | Digital AUTORIZADA y financiero PENDIENTE_VALIDADOR; se crea la validación | Así quedó; el validador ve la solicitud con el acta | Aprobado |
+| P-104 | Decisión del validador: rechazar sin motivo, aprobar, repetir | 400, 200 y 409 | 400, 200 y 409; el heredero ve los dos activos autorizados | Aprobado |
+| P-105 | Auditoría del recorrido | GUARDAR_VALIDADOR, REPORTAR_FALLECIMIENTO, APROBAR_REPORTE, RETIRAR_CONSENTIMIENTO y APROBAR_VALIDACION | Los cinco registros | Aprobado |
+| P-106 | Comprobante por correo tras un pago aprobado en el sandbox | Correo con el detalle y la boleta adjunta | Asunto "Tu boleta B001-00000001", adjunto Boleta_B001-00000001.pdf (modo consola) | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -3942,9 +4194,9 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 **Limitaciones**
 - No está desplegado públicamente.
 - El cobro con Niubiz se probó solo en el ambiente de pruebas; el cobro real requiere afiliación y certificación.
-- El heredero puede eliminar su foto (y con ella su consentimiento) hasta que confirma su participación; después de confirmar, la foto no se puede retirar desde la pantalla.
+- El heredero puede retirar su consentimiento y eliminar su foto mientras el legado no se libere (si ya confirmó, su confirmación se anula). Después de la liberación, la foto se conserva como evidencia de la entrega.
 - La selfie del heredero se guarda como evidencia, pero no se compara automáticamente con su DNI. La pantalla solo revisa que haya un rostro bien encuadrado, y esa revisión depende de descargar el modelo por internet; no la valida el backend.
-- El portal del validador externo (que aprobaría las entregas de activos financieros) no está hecho.
+- El reporte de fallecimiento se basa en la declaración jurada del heredero y en el número del acta: el sistema no consulta al RENIEC si la persona falleció ni recibe el archivo del acta. El administrador lo revisa a mano.
 - No se adjuntan archivos.
 - Los correos reales requieren configurar una cuenta SMTP.
 - Las pruebas responsive cubren celular, tablet (768 px) y PC.

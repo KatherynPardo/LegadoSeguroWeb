@@ -9,6 +9,7 @@ import { PoolClient } from 'pg';
 import { pool } from '../config/database';
 import { cifrar, descifrar } from '../utils/cifrado';
 import { notificar } from './notificacion.service';
+import { solicitarValidacion } from './validador.service';
 
 type Db = Pick<PoolClient, 'query'>;
 
@@ -231,25 +232,46 @@ export async function guardarSelfie(correo: string, idProceso: number, idBenefic
   );
 }
 
-// El heredero puede eliminar su foto si se equivocó (antes de confirmar). Al eliminarla retira también su consentimiento:
-// para subir otra foto tendrá que aceptarlo de nuevo.
+// El heredero puede eliminar su foto y retirar su consentimiento (Ley 29733) mientras el proceso siga abierto.
+// Si ya había confirmado, su confirmación se anula: la foto era parte de su verificación. Para volver a participar
+// tendrá que tomar otra foto, aceptar de nuevo y confirmar.
 export async function eliminarSelfie(correo: string, idProceso: number, idBeneficiario: number) {
   const h = await buscarHeredero(pool, correo, idProceso, idBeneficiario);
   exigirProcesoAbierto(h);
 
-  const confirmada = await pool.query(
-    "SELECT 1 FROM confirmacion_beneficiario WHERE id_proceso = $1 AND id_beneficiario = $2 AND resultado = 'CONFIRMADA' LIMIT 1",
-    [idProceso, idBeneficiario]
-  );
-  if (confirmada.rows.length > 0) throw new ReglaLiberacion('Ya confirmaste tu participación: no puedes eliminar tu foto', 409);
+  const cliente = await pool.connect();
+  let estado: string | null = null;
+  let anulada = false;
+  try {
+    await cliente.query('BEGIN');
+    const r = await cliente.query(
+      `UPDATE verificacion_beneficiario
+       SET selfie_cifrada = NULL, fecha_selfie = NULL, fecha_consentimiento = NULL, ip_consentimiento = NULL
+       WHERE id_proceso = $1 AND id_beneficiario = $2 AND selfie_cifrada IS NOT NULL`,
+      [idProceso, idBeneficiario]
+    );
+    if (r.rowCount === 0) throw new ReglaLiberacion('No tienes una foto guardada', 409);
 
-  const r = await pool.query(
-    `UPDATE verificacion_beneficiario
-     SET selfie_cifrada = NULL, fecha_selfie = NULL, fecha_consentimiento = NULL, ip_consentimiento = NULL
-     WHERE id_proceso = $1 AND id_beneficiario = $2 AND selfie_cifrada IS NOT NULL`,
-    [idProceso, idBeneficiario]
-  );
-  if (r.rowCount === 0) throw new ReglaLiberacion('No tienes una foto guardada', 409);
+    const c = await cliente.query(
+      `UPDATE confirmacion_beneficiario SET resultado = 'PENDIENTE', fecha = NULL
+       WHERE id_proceso = $1 AND id_beneficiario = $2 AND resultado = 'CONFIRMADA'`,
+      [idProceso, idBeneficiario]
+    );
+    anulada = (c.rowCount ?? 0) > 0;
+    await cliente.query(
+      `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion)
+       VALUES (NULL, 'RETIRAR_CONSENTIMIENTO', 'proceso_liberacion', $1, $2)`,
+      [idProceso, `${h.nombres} ${h.apellidos} eliminó su foto y retiró su consentimiento${anulada ? '; su confirmación quedó anulada' : ''}`]
+    );
+    estado = await reevaluarProceso(cliente, idProceso);
+    await cliente.query('COMMIT');
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    throw error;
+  } finally {
+    cliente.release();
+  }
+  return { confirmacionAnulada: anulada, estadoProceso: estado };
 }
 
 // Confirmar participación: exige haber pasado los 3 pasos
@@ -443,6 +465,13 @@ async function liberar(idProceso: number): Promise<void> {
     throw error;
   } finally {
     cliente.release();
+  }
+
+  // Si quedaron activos financieros esperando, se le pide la validación al validador externo
+  try {
+    await solicitarValidacion(idProceso);
+  } catch (error) {
+    console.error(`No se pudo pedir la validación del proceso ${idProceso}:`, error);
   }
 
   // Después de guardar todo, se avisa a los herederos que recibieron algo

@@ -98,6 +98,44 @@
           {{ avisando() ? 'Enviando...' : (l.avisoEnviado ? 'Volver a avisar que tengo todo' : 'Avisar que ya tengo todo') }}
         </button>
         @if (!puedeAvisar(l)) { <p class="ayuda-aviso">Se activa cuando marques todos los documentos obligatorios.</p> }
+
+        <!-- Reporte de fallecimiento del titular -->
+        <div class="reporte">
+          @if (l.fallecimiento.ultimo; as u) {
+          <p class="reporte-estado" [class.rechazado]="u.estado === 'RECHAZADO'">
+            @switch (u.estado) {
+              @case ('PENDIENTE') { Tu reporte de fallecimiento del {{ u.fecha | date: 'dd/MM/yyyy' }} está en revisión. }
+              @case ('APROBADO') { Tu reporte del {{ u.fecha | date: 'dd/MM/yyyy' }} fue aprobado y se abrió el proceso de liberación. }
+              @case ('RECHAZADO') { Tu reporte del {{ u.fecha | date: 'dd/MM/yyyy' }} no fue aprobado: {{ u.observacion }} }
+            }
+          </p>
+          }
+          @if (mensajeReporte() && reportando() === null) { <p class="aviso-enviado">{{ mensajeReporte() }}</p> }
+
+          @if (reportando() === l.idBeneficiario) {
+          <form class="form-reporte" #fr="ngForm" (ngSubmit)="enviarReporte(l)">
+            <strong>Reportar el fallecimiento de {{ l.benefactor }}</strong>
+            <span class="ayuda-aviso">El administrador revisará el reporte. Si lo aprueba, se abre el proceso de liberación; {{ l.benefactor }} recibe un aviso y puede cancelarlo si está bien.</span>
+            <label for="fecha{{ l.idBeneficiario }}">Fecha de fallecimiento</label>
+            <input id="fecha{{ l.idBeneficiario }}" name="fecha" type="date" required [max]="hoy" [(ngModel)]="reporte.fechaFallecimiento" />
+            <label for="acta{{ l.idBeneficiario }}">N.° del acta o certificado de defunción</label>
+            <input id="acta{{ l.idBeneficiario }}" name="acta" required minlength="4" maxlength="30" pattern="[A-Za-z0-9-]+" [(ngModel)]="reporte.documento" />
+            <label class="declaracion">
+              <input type="checkbox" name="declaracion" required [(ngModel)]="reporte.declaracion" />
+              Declaro que la información es verdadera. Un reporte falso puede tener consecuencias legales.
+            </label>
+            @if (errorReporte()) { <p class="error">{{ errorReporte() }}</p> }
+            <div class="botones-reporte">
+              <button type="button" class="boton-sec" (click)="reportando.set(null)">Cancelar</button>
+              <button type="submit" class="boton" [disabled]="fr.invalid || !reporte.declaracion || enviandoReporte()">
+                {{ enviandoReporte() ? 'Enviando...' : 'Enviar reporte' }}
+              </button>
+            </div>
+          </form>
+          } @else if (l.fallecimiento.puedeReportar) {
+          <button type="button" class="enlace-reporte" (click)="abrirReporte(l)">¿Falleció {{ l.benefactor }}? Reportar fallecimiento</button>
+          }
+        </div>
       </section>
       } @empty {
       @if (cargado()) { <p class="vacio">Todavía no tienes documentos asignados.</p> }

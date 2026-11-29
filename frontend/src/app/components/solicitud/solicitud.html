@@ -14,7 +14,7 @@
   <!-- ===== El legado ya fue liberado ===== -->
   <div class="resultado ok">
     <strong>El legado fue liberado</strong>
-    <span>Esto es lo que recibes. Los activos financieros esperan la aprobación del validador externo.</span>
+    <span>Esto es lo que recibes.@if (esperaValidador()) { Los activos financieros esperan la aprobación del validador externo. }</span>
   </div>
   @for (e of solicitud().entregas; track e.activo) {
   <div class="entrega">
@@ -22,8 +22,7 @@
       <strong>{{ e.activo }}</strong>
       <span class="etiqueta" [class.espera]="e.estado !== 'AUTORIZADA'">{{ etiquetaEntrega(e.estado) }}</span>
     </div>
-    <span class="tipo">{{ e.tipo }}</span>
-    @if (e.detalle) { <span class="tipo">{{ e.detalle }}</span> }
+    <span class="tipo">{{ e.tipo }}@if (e.detalle) { · {{ e.detalle }} }</span>
     @if (e.indicaciones) { <p class="indicacion">{{ e.indicaciones }}</p> }
     @else if (e.estado === 'AUTORIZADA') { <p class="nota">{{ solicitud().benefactor }} no dejó indicaciones para este activo.</p> }
   </div>
@@ -47,6 +46,10 @@
   <div class="botones">
     <button type="button" class="btn-objecion" (click)="abrirObjecion()">Presentar objeción</button>
   </div>
+  @if (solicitud().selfieTomada) {
+  <p class="nota">Tu foto está guardada, cifrada, con tu consentimiento (Ley N.° 29733). Puedes retirarlo mientras el legado no se libere: se elimina la foto y se anula tu confirmación.</p>
+  <button type="button" class="eliminar-foto" [disabled]="cargando()" (click)="eliminarFoto()">Retirar mi consentimiento y eliminar la foto</button>
+  }
 
   } @else {
   <!-- ===== Las tres verificaciones ===== -->

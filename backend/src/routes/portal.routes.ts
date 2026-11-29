@@ -3,6 +3,7 @@ import {
   pedirCodigoPortal, entrarPortal, verChecklist, marcar, avisarListos,
   verSolicitudes, paso2Dni, paso3Selfie, quitarFoto, confirmar, objetar
 } from '../controllers/portal.controller';
+import { reportar } from '../controllers/fallecimiento.controller';
 import { verificarHeredero } from '../middlewares/portal.middleware';
 import { limitarPorMinuto } from '../middlewares/limite.middleware';
 
@@ -24,5 +25,8 @@ router.post('/solicitudes/:idProceso/:idBeneficiario/selfie', verificarHeredero,
 router.delete('/solicitudes/:idProceso/:idBeneficiario/selfie', verificarHeredero, quitarFoto);          // eliminar la selfie y retirar el consentimiento
 router.post('/solicitudes/:idProceso/:idBeneficiario/confirmar', verificarHeredero, confirmar);         // confirmar participación
 router.post('/solicitudes/:idProceso/:idBeneficiario/objecion', verificarHeredero, objetar);            // presentar objeción
+
+// Reporte de fallecimiento del titular (lo revisa el administrador)
+router.post('/fallecimiento/:idBeneficiario', verificarHeredero, limitarPorMinuto(5), reportar); // POST /api/portal/fallecimiento/:idBeneficiario
 
 export default router;

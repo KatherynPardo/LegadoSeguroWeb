@@ -1,7 +1,7 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ReglaService } from '../../services/regla.service';
-import { DatosRegla, SugerenciaInactividad } from '../../models/regla.model';
+import { DatosRegla, SugerenciaInactividad, Validador } from '../../models/regla.model';
 
 @Component({
   selector: 'app-reglas',
@@ -30,6 +30,9 @@ export class Reglas implements OnInit {
   // Valores por defecto: se usan mientras el usuario no haya guardado una regla
   regla: DatosRegla = { diasInactividad: 180, minConfirmaciones: 1, diasPeriodoEspera: 15, requiereValidador: false, diasGracia: 7 };
 
+  // Validador externo (se guarda junto con la regla cuando se exige)
+  validador: Validador = { nombres: '', correo: '', telefono: '' };
+
   constructor(private reglaService: ReglaService) {}
 
   ngOnInit(): void {
@@ -44,7 +47,15 @@ export class Reglas implements OnInit {
       }
       // Las confirmaciones mínimas no pueden superar los beneficiarios designados
       this.regla.minConfirmaciones = Math.min(this.regla.minConfirmaciones, this.maxConfirmaciones);
-      this.cargado.set(true);
+
+      // El formulario se muestra cuando también llegó el validador (si ya tenía uno)
+      this.reglaService.getValidador().subscribe({
+        next: v => {
+          if (v) this.validador = { ...v, telefono: v.telefono ?? '' };
+          this.cargado.set(true);
+        },
+        error: () => this.cargado.set(true)
+      });
     });
 
     // Si la sugerencia falla, la pantalla funciona igual sin ella
@@ -75,9 +86,19 @@ export class Reglas implements OnInit {
     this.mensaje.set('');
     this.error.set('');
 
-    this.reglaService.guardar(this.regla).subscribe({
-      next: () => this.mensaje.set('Regla guardada correctamente'),
+    const guardarRegla = () => this.reglaService.guardar(this.regla).subscribe({
+      next: () => this.mensaje.set(this.regla.requiereValidador ? 'Regla y validador guardados correctamente' : 'Regla guardada correctamente'),
       error: err => this.error.set(err.error?.mensaje ?? 'No se pudo guardar la regla')
+    });
+
+    // Con validador externo, primero se guarda a esa persona y después la regla
+    if (!this.regla.requiereValidador) {
+      guardarRegla();
+      return;
+    }
+    this.reglaService.guardarValidador({ ...this.validador, telefono: this.validador.telefono || null }).subscribe({
+      next: () => guardarRegla(),
+      error: err => this.error.set(err.error?.mensaje ?? 'No se pudo guardar el validador')
     });
   }
 }

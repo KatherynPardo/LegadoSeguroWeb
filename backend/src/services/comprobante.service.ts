@@ -7,6 +7,7 @@ import QRCode from 'qrcode';
 import { COMERCIO_DIRECCION, COMERCIO_RAZON_SOCIAL, COMERCIO_RUC, FRONTEND_URL } from '../config/env';
 import { modoPruebas } from './niubiz.service';
 import { datosDelPago, ReglaPago } from './suscripcion.service';
+import { enviarCorreo } from './correo.service';
 
 const IGV = 0.18; // el precio del plan ya incluye el IGV
 
@@ -147,4 +148,20 @@ export async function generarComprobante(numeroPedido: number, idUsuario: number
   await terminado;
 
   return { pdf: Buffer.concat(trozos), nombre: `${esFactura ? 'Factura' : 'Boleta'}_${numero}.pdf` };
+}
+
+// Envía la boleta o factura en PDF al correo del usuario cuando su pago se aprueba (lo pide Niubiz para certificar)
+export async function enviarComprobantePorCorreo(numeroPedido: number): Promise<void> {
+  const d = await datosDelPago(numeroPedido, null);
+  const { pdf, nombre } = await generarComprobante(numeroPedido, null);
+  const tipo = d.tipoComprobante === 'FACTURA' ? 'factura' : 'boleta';
+  const numero = `${d.serie}-${String(d.numeroComprobante).padStart(8, '0')}`;
+  await enviarCorreo(
+    d.correo,
+    `Tu ${tipo} ${numero} de LegadoSeguro`,
+    `Hola ${d.nombres},\n\nTu pago fue aprobado y ya tienes el plan ${d.plan}.\n\n` +
+    `Pedido: ${numeroPedido}\nMonto: S/ ${Number(d.monto).toFixed(2)}\nTarjeta: ${d.tarjeta ?? '—'}\nCódigo de autorización: ${d.codigoAutorizacion ?? '—'}\n\n` +
+    `Adjuntamos tu ${tipo} electrónica en PDF. También puedes descargarla cuando quieras desde Suscripción.`,
+    [{ filename: nombre, content: pdf }]
+  );
 }

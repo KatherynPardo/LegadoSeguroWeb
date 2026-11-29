@@ -85,6 +85,8 @@
 | RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago que el administrador configura (precio y límite de herederos), y avisa cuándo mejorar de plan. |
 | RF-11 | El propietario consulta su dashboard, sus reportes y su historial. |
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
+| RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
+| RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
 
 ### Requerimientos no funcionales
 
@@ -156,7 +158,7 @@ Se genera automáticamente. Si cambia la base de datos, se ejecuta `npm run dicc
 
 <!-- DICCIONARIO:INICIO -->
 
-**Generado automáticamente desde la base de datos el 17/11/2026** · 33 tablas.
+**Generado automáticamente desde la base de datos el 29/11/2026** · 35 tablas.
 
 #### actividad_usuario
 
@@ -265,6 +267,16 @@ Códigos de 6 dígitos enviados por correo (registro, herederos, recuperación y
 | intentos | INT | — | NOT NULL; Por defecto 0 | Intentos fallidos (máximo 5). |
 | usado | BOOLEAN | — | NOT NULL; Por defecto false | Si ya se usó o se reemplazó. |
 
+#### comprobante_serie
+
+
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| serie | VARCHAR(4) | PK | NOT NULL | Identificador único del registro. |
+| tipo | VARCHAR(8) | — | NOT NULL; CHECK (((tipo)= ANY ((ARRAY['BOLETA', 'FACTURA'])[]))) | Tipo (FREE o PREMIUM en los planes). |
+| ultimo | INT | — | NOT NULL; Por defecto 0; CHECK ((ultimo >= 0)) | — |
+
 #### confirmacion_beneficiario
 
 Respuesta de cada heredero a la solicitud de confirmación de un proceso.
@@ -334,7 +346,7 @@ Entrega de cada activo a su heredero, con el acceso autorizado.
 
 #### guia_legal
 
-Textos de orientación legal para guiar a los herederos.
+Guía de preguntas frecuentes y orientación general que consulta el asistente virtual.
 
 | Campo | Tipo | PK/FK | Restricción | Descripción |
 |---|---|---|---|---|
@@ -343,6 +355,7 @@ Textos de orientación legal para guiar a los herederos.
 | contenido | TEXT | — | NOT NULL | Texto completo. |
 | version | INT | — | NOT NULL; Por defecto 1 | Número de versión. |
 | fecha_actualizacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de la última actualización. |
+| palabras_clave | TEXT | — | Puede ser vacío | Palabras y sinónimos que ayudan al asistente virtual a encontrar el tema. |
 
 #### historial_monto
 
@@ -420,12 +433,21 @@ Pagos de las suscripciones con Niubiz: un intento de cobro por fila, con su núm
 | tarjeta_enmascarada | VARCHAR(25) | — | Puede ser vacío | Tarjeta con solo el inicio y los 4 últimos dígitos. |
 | codigo_accion | VARCHAR(5) | — | Puede ser vacío | Código de acción de Niubiz (000 = aprobado). |
 | descripcion_accion | VARCHAR(200) | — | Puede ser vacío | Descripción del código de acción o motivo por el que el pago quedó en revisión. |
+| codigo_autorizacion | VARCHAR(12) | — | Puede ser vacío | Código de autorización que devuelve Niubiz cuando aprueba el pago. |
+| eci | VARCHAR(3) | — | Puede ser vacío | Indicador de comercio electrónico (ECI) de la autenticación 3D Secure. |
+| marca | VARCHAR(20) | — | Puede ser vacío | Marca de la tarjeta (VISA, MASTERCARD...). |
+| fecha_transaccion | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de la transacción según Niubiz. |
+| tipo_comprobante | VARCHAR(8) | — | NOT NULL; Por defecto 'BOLETA'; CHECK ((((tipo_comprobante)<> 'FACTURA') OR (((ruc_cliente)~ '^[0-9]{11}$') AND (razon_social IS NOT NULL)))); CHECK (((tipo_comprobante)= ANY ((ARRAY['BOLETA', 'FACTURA'])[]))) | BOLETA (por defecto) o FACTURA. |
+| serie | VARCHAR(4) | — | Puede ser vacío | Serie del comprobante (B001 para boletas, F001 para facturas). |
+| numero_comprobante | INT | — | Puede ser vacío | Número correlativo del comprobante dentro de su serie. |
+| ruc_cliente | VARCHAR(11) | — | Puede ser vacío; CHECK ((((tipo_comprobante)<> 'FACTURA') OR (((ruc_cliente)~ '^[0-9]{11}$') AND (razon_social IS NOT NULL)))) | RUC del cliente (solo en facturas). |
+| razon_social | VARCHAR(150) | — | Puede ser vacío; CHECK ((((tipo_comprobante)<> 'FACTURA') OR (((ruc_cliente)~ '^[0-9]{11}$') AND (razon_social IS NOT NULL)))) | Razón social del cliente (solo en facturas). |
 
-Valores únicos adicionales: (numero_pedido) WHERE (numero_pedido IS NOT NULL).
+Valores únicos adicionales: (numero_pedido) WHERE (numero_pedido IS NOT NULL); (serie, numero_comprobante) WHERE (serie IS NOT NULL).
 
 #### plan
 
-Planes de suscripción (Básico gratuito y planes de pago, administrados desde el panel) y su límite de herederos.
+Planes de suscripción (Básico gratuito y Premium) y su límite de herederos.
 
 | Campo | Tipo | PK/FK | Restricción | Descripción |
 |---|---|---|---|---|
@@ -463,6 +485,32 @@ Cada proceso de entrega del legado, desde que se detecta hasta que termina.
 | motivo | VARCHAR(200) | — | Puede ser vacío | Motivo o razón. |
 | fecha_espera | TIMESTAMPTZ | — | Puede ser vacío | — |
 
+#### reclamo
+
+Libro de reclamaciones virtual: cada hoja de reclamo o queja, con su código y su estado.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_reclamo | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| codigo | VARCHAR(20) | — | NOT NULL; UNIQUE | — |
+| tipo | VARCHAR(10) | — | NOT NULL | Tipo (FREE o PREMIUM en los planes). |
+| nombres | VARCHAR(100) | — | NOT NULL | Nombres de la persona. |
+| apellidos | VARCHAR(100) | — | NOT NULL | Apellidos de la persona. |
+| tipo_documento | VARCHAR(10) | — | NOT NULL | — |
+| documento | VARCHAR(15) | — | NOT NULL | — |
+| correo | VARCHAR(150) | — | NOT NULL | Correo electrónico. |
+| telefono | VARCHAR(20) | — | Puede ser vacío | Teléfono de contacto (9 dígitos). |
+| direccion | VARCHAR(200) | — | NOT NULL | — |
+| servicio | VARCHAR(100) | — | NOT NULL; Por defecto 'Plataforma LegadoSeguro' | Servicio sobre el que se presenta el reclamo. |
+| monto | NUMERIC(10,2) | — | Puede ser vacío | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
+| detalle | TEXT | — | NOT NULL | Descripción del reclamo o la queja, tal como la escribió el consumidor. |
+| pedido | TEXT | — | NOT NULL | Lo que el consumidor pide como solución. |
+| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'REGISTRADO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| respuesta | TEXT | — | Puede ser vacío | — |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+| fecha_respuesta | TIMESTAMPTZ | — | Puede ser vacío | — |
+| ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
+
 #### regla_liberacion
 
 Cuándo y cómo se libera el legado: días de inactividad, confirmaciones y espera.
@@ -488,9 +536,13 @@ Aviso de fallecimiento hecho por un beneficiario (segundo disparador del proceso
 | id_beneficiario_reportante | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
 | id_usuario_revisor | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
 | fecha_reporte | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del reporte. |
-| documentacion_adjunta | VARCHAR(300) | — | Puede ser vacío | Referencia a la documentación presentada. |
+| documentacion_adjunta | VARCHAR(300) | — | Puede ser vacío | Número del acta o certificado de defunción declarado. |
 | estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 | fecha_revision | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de la revisión. |
+| fecha_fallecimiento | DATE | — | Puede ser vacío | Fecha de fallecimiento declarada por el heredero. |
+| observacion | VARCHAR(300) | — | Puede ser vacío | Observación. |
+
+Valores únicos adicionales: (id_beneficiario_reportante) WHERE ((estado)::text = 'PENDIENTE'::text).
 
 #### requisito_documental
 
@@ -1498,9 +1550,9 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 **Limitaciones**
 - No está desplegado públicamente.
 - El cobro con Culqi no está conectado.
-- El heredero puede eliminar su foto (y con ella su consentimiento) hasta que confirma su participación; después de confirmar, la foto no se puede retirar desde la pantalla.
+- El heredero puede retirar su consentimiento y eliminar su foto mientras el legado no se libere (si ya confirmó, su confirmación se anula). Después de la liberación, la foto se conserva como evidencia de la entrega.
 - La selfie del heredero se guarda como evidencia, pero no se compara automáticamente con su DNI. La pantalla solo revisa que haya un rostro bien encuadrado, y esa revisión depende de descargar el modelo por internet; no la valida el backend.
-- El portal del validador externo (que aprobaría las entregas de activos financieros) no está hecho.
+- El reporte de fallecimiento se basa en la declaración jurada del heredero y en el número del acta: el sistema no consulta al RENIEC si la persona falleció ni recibe el archivo del acta. El administrador lo revisa a mano.
 - No se adjuntan archivos.
 - Los correos reales requieren configurar una cuenta SMTP.
 - Pruebas responsive y de navegador pendientes de verificar de forma sistemática.

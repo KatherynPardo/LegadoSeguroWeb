@@ -43,13 +43,26 @@ export interface ChecklistHeredero {
     benefactor: string;
     avisoEnviado: string | null; // fecha en que el heredero avisó que ya tiene todo
     documentos: DocumentoChecklist[];
+    fallecimiento: EstadoReporte;
+}
+
+// Reporte de fallecimiento del titular que hizo este heredero
+export interface EstadoReporte {
+    ultimo: { estado: 'PENDIENTE' | 'APROBADO' | 'RECHAZADO'; fecha: string; observacion: string | null } | null;
+    puedeReportar: boolean; // no hay un reporte en revisión ni un proceso en curso
+}
+
+export interface DatosReporte {
+    fechaFallecimiento: string; // AAAA-MM-DD
+    documento: string;          // número del acta o certificado de defunción
+    declaracion: boolean;
 }
 
 // Solicitud de liberación que ve el heredero (pantalla del Figma 06)
 export interface EntregaHeredero {
     activo: string;
     tipo: string;
-    estado: string; // 'AUTORIZADA' | 'PENDIENTE_VALIDADOR'
+    estado: string; // 'AUTORIZADA' | 'PENDIENTE_VALIDADOR' | 'RECHAZADA'
     detalle: string | null;
     indicaciones: string | null;
 }

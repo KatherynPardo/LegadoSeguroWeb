@@ -10,7 +10,7 @@ import { TipoActivo } from '../../models/activo.model';
 import { DatosRequisito, Requisito } from '../../models/documento.model';
 import { Modal } from '../../components/modal/modal';
 import { AuthService } from '../../services/auth.service';
-import { AlertaInactividad, BandejaPagos, ReclamoAdmin, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ReclamoAdmin, RegistroAuditoria, ReporteFallecimiento, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
 
 @Component({
   selector: 'app-admin',
@@ -39,7 +39,15 @@ export class Admin implements OnInit {
   errorRequisito = signal('');
 
   // Pestañas de la pantalla
-  pestanas = ['Usuarios', 'Planes', 'Pagos', 'Reclamos', 'Monitoreo', 'Documentos', 'Auditoría'] as const;
+  pestanas = ['Usuarios', 'Planes', 'Pagos', 'Reclamos', 'Fallecimientos', 'Monitoreo', 'Documentos', 'Auditoría'] as const;
+
+  // Reportes de fallecimiento enviados por los herederos
+  reportes = signal<ReporteFallecimiento[]>([]);
+  reporteAbierto = signal<ReporteFallecimiento | null>(null);
+  motivoRechazo = '';
+  errorReporte = signal('');
+  mensajeReporte = signal('');
+  reportesPendientes = computed(() => this.reportes().filter(r => r.estado === 'PENDIENTE').length);
   pestana = signal<(typeof this.pestanas)[number]>('Usuarios');
 
   // Pagos de todos los usuarios
@@ -75,6 +83,7 @@ export class Admin implements OnInit {
     this.cargarPlanes();
     this.cargarPagos();
     this.cargarReclamos();
+    this.cargarReportes();
     this.cargarAlertas();
     this.activoService.getTipos().subscribe(data => this.tiposActivo.set(data));
   }
@@ -297,6 +306,47 @@ export class Admin implements OnInit {
         this.cargar();
       },
       error: err => this.errorReclamo.set(err.error?.mensaje ?? 'No se pudo enviar la respuesta')
+    });
+  }
+
+  // ---- Reportes de fallecimiento ----
+  cargarReportes(): void {
+    this.adminService.getFallecimientos().subscribe(lista => this.reportes.set(lista));
+  }
+
+  // Si el titular entró después del reporte, está vivo: el reporte debería rechazarse
+  entroDespues(r: ReporteFallecimiento): boolean {
+    return !!r.ultimoAcceso && new Date(r.ultimoAcceso) > new Date(r.fechaReporte);
+  }
+
+  abrirReporte(r: ReporteFallecimiento): void {
+    this.reporteAbierto.set(r);
+    this.motivoRechazo = this.entroDespues(r) ? 'El titular inició sesión después del reporte: sigue activo.' : '';
+    this.errorReporte.set('');
+    this.mensajeReporte.set('');
+  }
+
+  private trasRevisar(mensaje: string): void {
+    this.mensajeReporte.set(mensaje);
+    this.cargarReportes();
+    this.cargar();
+    const actual = this.reporteAbierto();
+    if (actual) this.reporteAbierto.set({ ...actual, estado: mensaje.startsWith('Reporte aprobado') ? 'APROBADO' : 'RECHAZADO' });
+  }
+
+  aprobarReporte(r: ReporteFallecimiento): void {
+    this.errorReporte.set('');
+    this.adminService.aprobarFallecimiento(r.id).subscribe({
+      next: res => this.trasRevisar(res.mensaje),
+      error: err => this.errorReporte.set(err.error?.mensaje ?? 'No se pudo aprobar el reporte')
+    });
+  }
+
+  rechazarReporte(r: ReporteFallecimiento): void {
+    this.errorReporte.set('');
+    this.adminService.rechazarFallecimiento(r.id, this.motivoRechazo).subscribe({
+      next: res => this.trasRevisar(res.mensaje),
+      error: err => this.errorReporte.set(err.error?.mensaje ?? 'No se pudo rechazar el reporte')
     });
   }
 

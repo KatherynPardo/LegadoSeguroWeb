@@ -218,7 +218,8 @@ export async function iniciarPago(idPlan: number, idUsuario: number, ip: string 
 
 // Recibe el resultado del formulario de Niubiz: pide la autorización y, solo si fue aprobada (código 000) y por el
 // monto esperado, activa el plan. Cada pedido se procesa una sola vez; si no se puede confirmar queda en REVISAR.
-export async function confirmarPago(numeroPedido: number, tokenTransaccion: string, ip: string | null): Promise<void> {
+// Devuelve true solo si el pago quedó aprobado y el plan activado
+export async function confirmarPago(numeroPedido: number, tokenTransaccion: string, ip: string | null): Promise<boolean> {
   // Toma el pedido: un reintento o un doble envío ya no lo encuentra pendiente y no cobra dos veces
   const tomado = await pool.query(
     `UPDATE pago SET estado = 'PROCESANDO'
@@ -226,7 +227,7 @@ export async function confirmarPago(numeroPedido: number, tokenTransaccion: stri
      RETURNING id_pago, id_suscripcion, monto::float8 AS monto`,
     [numeroPedido]
   );
-  if (tomado.rows.length === 0) return;
+  if (tomado.rows.length === 0) return false;
   const { id_pago: idPago, id_suscripcion: idSuscripcion, monto } = tomado.rows[0];
 
   const revisar = (motivo: string, resultado?: { codigoAccion: string; idTransaccion: string | null }) =>
@@ -241,7 +242,7 @@ export async function confirmarPago(numeroPedido: number, tokenTransaccion: stri
   } catch (error) {
     console.error(`Niubiz: no se pudo confirmar el pedido ${numeroPedido}:`, error);
     await revisar('No se pudo confirmar el resultado con Niubiz');
-    return;
+    return false;
   }
 
   if (!r.aprobado) {
@@ -254,12 +255,12 @@ export async function confirmarPago(numeroPedido: number, tokenTransaccion: stri
       [idPago, r.codigoAccion, r.descripcion.slice(0, 200), r.tarjeta, estadoFinal, r.marca, r.idTransaccion, r.fechaTransaccion]
     );
     await pool.query("UPDATE suscripcion SET estado = 'CANCELADA', fecha_fin = NOW() WHERE id_suscripcion = $1", [idSuscripcion]);
-    return;
+    return false;
   }
 
   if (r.montoAutorizado !== null && Math.abs(r.montoAutorizado - monto) > 0.001) {
     await revisar('El monto autorizado no coincide con el precio del plan', r);
-    return;
+    return false;
   }
 
   const cliente = await pool.connect();
@@ -297,11 +298,13 @@ export async function confirmarPago(numeroPedido: number, tokenTransaccion: stri
       [idUsuario, idPago, `Pago del plan ${nombre} (pedido ${numeroPedido})`, ip]
     );
     await cliente.query('COMMIT');
+    return true;
   } catch (error) {
     // Niubiz ya cobró pero no se pudo activar el plan: queda marcado para revisarlo a mano
     await cliente.query('ROLLBACK');
     console.error(`Pedido ${numeroPedido} cobrado en Niubiz pero no activado:`, error);
     await revisar('Cobrado en Niubiz pero no se activó el plan', r);
+    return false;
   } finally {
     cliente.release();
   }

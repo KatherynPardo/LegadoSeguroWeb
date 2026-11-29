@@ -4,7 +4,7 @@ import { Request, Response } from 'express';
 import {
   cambiarPlan, confirmarPago, iniciarPago, listarPlanes, obtenerSuscripcion, ReglaPago, validarComprobante, verPago
 } from '../services/suscripcion.service';
-import { generarComprobante } from '../services/comprobante.service';
+import { enviarComprobantePorCorreo, generarComprobante } from '../services/comprobante.service';
 import { FRONTEND_URL } from '../config/env';
 import { obtenerIp } from '../utils/ip';
 
@@ -131,7 +131,11 @@ export async function respuestaPago(req: Request, res: Response) {
   }
 
   try {
-    await confirmarPago(numeroPedido, token, obtenerIp(req));
+    const aprobado = await confirmarPago(numeroPedido, token, obtenerIp(req));
+    // El comprobante se envía en segundo plano: el usuario vuelve a la aplicación sin esperar al correo
+    if (aprobado) {
+      enviarComprobantePorCorreo(numeroPedido).catch(e => console.error(`No se pudo enviar el comprobante del pedido ${numeroPedido}:`, e));
+    }
   } catch (error) {
     console.error('Error al registrar la respuesta del pago:', error);
   }

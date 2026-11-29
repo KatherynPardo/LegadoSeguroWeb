@@ -1,0 +1,114 @@
+<div class="portal">
+  <header class="cabecera-portal">
+    <a routerLink="/" class="marca-enlace" aria-label="LegadoSeguro, ir a la página de inicio">
+      <app-logo [tamano]="32" />
+      <span class="marca">LegadoSeguro</span>
+    </a>
+    @if (servicio.ingresado()) {
+    <span class="espacio"></span>
+    <span class="quien">{{ servicio.validador()?.nombres }} · Validador</span>
+    <button type="button" class="salir" (click)="servicio.salir()">Salir</button>
+    }
+  </header>
+
+  <main class="centro">
+    @if (!servicio.ingresado()) {
+    <!-- ===== Ingreso del validador ===== -->
+    <div class="caja">
+      @if (paso() === 1) {
+      <form (ngSubmit)="pedirCodigo()" autocomplete="off">
+        <h1>Portal del validador</h1>
+        <p class="sub">Escribe el correo con el que te registraron como validador externo. Te enviaremos un código para entrar.</p>
+
+        <label for="correo">Correo electrónico</label>
+        <input id="correo" name="correo" type="email" required autocomplete="off" [(ngModel)]="correo" />
+
+        @if (error()) { <p class="error">{{ error() }}</p> }
+
+        <button type="submit" class="boton" [disabled]="cargando() || !correo">
+          {{ cargando() ? 'Enviando...' : 'Enviar código' }}
+        </button>
+        <p class="enlace"><a routerLink="/portal">Soy heredero: ir a mi espacio</a></p>
+      </form>
+      } @else {
+      <form (ngSubmit)="entrar()" autocomplete="off">
+        <h1>Ingresa tu código</h1>
+        <p class="sub">{{ aviso() }}</p>
+
+        <label for="codigo">Código de 6 dígitos</label>
+        <input id="codigo" name="codigo" required maxlength="6" inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="codigo" />
+
+        @if (error()) { <p class="error">{{ error() }}</p> }
+
+        <button type="submit" class="boton" [disabled]="cargando() || codigo.length !== 6">
+          {{ cargando() ? 'Verificando...' : 'Entrar' }}
+        </button>
+        <p class="enlace"><a href="javascript:void(0)" (click)="paso.set(1)">Usar otro correo o pedir otro código</a></p>
+      </form>
+      }
+    </div>
+    } @else {
+    <!-- ===== Validaciones ===== -->
+    <div class="ancho">
+      <div class="aviso-naranja">
+        <strong>Entregas que esperan tu revisión</strong>
+        <span>Te eligieron como persona de confianza. Revisa que el proceso sea legítimo antes de aprobar la entrega de los activos financieros. Los activos digitales se entregan sin tu intervención.</span>
+      </div>
+
+      @if (mensaje()) { <p class="aviso-enviado">{{ mensaje() }}</p> }
+      @if (error()) { <p class="error">{{ error() }}</p> }
+      @if (!cargado()) { <p class="vacio">Cargando...</p> }
+
+      @for (v of solicitudes(); track v.id) {
+      <section class="lista">
+        <div class="lista-cabecera">
+          <div>
+            <h2>Legado de {{ v.titular }}</h2>
+            <p class="sub">DNI {{ v.dniTitular }} · proceso N.° {{ v.idProceso }}</p>
+          </div>
+          <span class="decision" [class.ok]="v.resultado === 'APROBADA'" [class.mal]="v.resultado === 'RECHAZADA'">
+            {{ v.resultado === 'PENDIENTE' ? 'Pendiente' : (v.resultado === 'APROBADA' ? 'Aprobada' : 'Rechazada') }}
+          </span>
+        </div>
+
+        <dl class="datos-proceso">
+          <div><dt>Motivo del proceso</dt><dd>{{ v.motivo }}</dd></div>
+          <div><dt>Inicio</dt><dd>{{ v.fechaInicio | date: 'dd/MM/yyyy' }}</dd></div>
+          @if (v.fechaLiberacion) { <div><dt>Liberado</dt><dd>{{ v.fechaLiberacion | date: 'dd/MM/yyyy HH:mm' }}</dd></div> }
+          @if (v.fechaFallecimiento) { <div><dt>Fallecimiento declarado</dt><dd>{{ v.fechaFallecimiento | date: 'dd/MM/yyyy' }} · acta {{ v.actaDefuncion }}</dd></div> }
+        </dl>
+
+        <h3 class="subtitulo-val">Activos financieros</h3>
+        @for (e of v.entregas; track e.activo + e.heredero) {
+        <div class="entrega-val">
+          <div>
+            <strong>{{ e.activo }}</strong>
+            <span>{{ e.tipo }}@if (e.banco) { · {{ e.banco }} }</span>
+          </div>
+          <div>
+            <strong>Para {{ e.heredero }}</strong>
+            <span>{{ e.parentesco }} · DNI {{ e.dniValidado ? 'validado' : 'sin validar' }} · selfie {{ e.selfie ? 'tomada' : 'no tomada' }}</span>
+          </div>
+        </div>
+        } @empty {
+        <p class="vacio">No hay activos financieros en este proceso.</p>
+        }
+
+        @if (v.resultado === 'PENDIENTE') {
+        <label for="obs{{ v.id }}" class="etiqueta-obs">Observación (obligatoria para rechazar)</label>
+        <textarea id="obs{{ v.id }}" name="obs{{ v.id }}" rows="3" maxlength="300" [(ngModel)]="observaciones[v.id]"></textarea>
+        <div class="botones-val">
+          <button type="button" class="boton-sec" [disabled]="enviando() === v.id || !puedeRechazar(v)" (click)="decidir(v, false)">Rechazar</button>
+          <button type="button" class="boton" [disabled]="enviando() === v.id" (click)="decidir(v, true)">Aprobar la entrega</button>
+        </div>
+        } @else {
+        <p class="sub">Decidiste el {{ v.fecha | date: 'dd/MM/yyyy HH:mm' }}@if (v.observacion) { · {{ v.observacion }} }</p>
+        }
+      </section>
+      } @empty {
+      @if (cargado()) { <p class="vacio">No tienes entregas por revisar.</p> }
+      }
+    </div>
+    }
+  </main>
+</div>

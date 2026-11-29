@@ -18,6 +18,7 @@ import historialRoutes from './historial.routes';
 import suscripcionRoutes from './suscripcion.routes';
 import reporteRoutes from './reporte.routes';
 import portalRoutes from './portal.routes';
+import validadorRoutes from './validador.routes';
 import pagoRoutes from './pago.routes';
 import asistenteRoutes from './asistente.routes';
 import reclamoRoutes from './reclamo.routes';
@@ -30,6 +31,7 @@ const router = Router();
 router.use('/salud', saludRoutes);
 router.use('/auth', authRoutes);
 router.use('/portal', portalRoutes); // portal del heredero (tiene su propia sesión)
+router.use('/validador', validadorRoutes); // portal del validador externo (tiene su propia sesión)
 
 router.use('/pago', pagoRoutes);     // respuesta del formulario de pago de Niubiz
 router.get('/planes', verPlanes);    // planes y precios, para la página de inicio

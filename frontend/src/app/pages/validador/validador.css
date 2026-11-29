@@ -1,0 +1,81 @@
+/* Portal del validador: usa los estilos del portal del heredero (portal.css) y agrega los suyos */
+.decision {
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  background: var(--bg-aviso);
+  color: var(--tx-aviso);
+}
+
+.decision.ok {
+  background: var(--bg-exito);
+  color: var(--lg-exito);
+}
+
+.decision.mal {
+  background: var(--bg-error);
+  color: var(--tx-error);
+}
+
+.datos-proceso {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 10px;
+  margin: 16px 0;
+}
+
+.datos-proceso dt {
+  font-size: 0.8125rem;
+  color: var(--tx-suave);
+}
+
+.datos-proceso dd {
+  margin: 0;
+}
+
+.subtitulo-val {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 8px 0;
+}
+
+.entrega-val {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.entrega-val span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--tx-suave);
+}
+
+.etiqueta-obs {
+  display: block;
+  margin: 16px 0 6px;
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  padding: 10px 12px;
+  background: var(--bg-suave);
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  color: var(--tx);
+}
+
+.botones-val {
+  display: flex;
+  gap: 12px;
+}
+
+@media (max-width: 560px) {
+  .entrega-val {
+    grid-template-columns: 1fr;
+  }
+}
