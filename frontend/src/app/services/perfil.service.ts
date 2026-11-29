@@ -2,7 +2,7 @@ import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
-import { ActualizarPerfil, CambiarPassword, Perfil } from '../models/perfil.model';
+import { ActualizarPerfil, CambiarPassword, Perfil, TarjetaEmergencia } from '../models/perfil.model';
 
 // Servicio: consulta y edita el perfil del usuario con sesión iniciada
 @Injectable({ providedIn: 'root' })
@@ -21,5 +21,9 @@ export class PerfilService {
 
     cambiarPassword(datos: CambiarPassword): Observable<{ mensaje: string }> {
         return this.http.put<{ mensaje: string }>(`${this.apiUrl}/password`, datos);
+    }
+
+    getTarjeta(): Observable<TarjetaEmergencia> {
+        return this.http.get<TarjetaEmergencia>(`${this.apiUrl}/tarjeta`);
     }
 }

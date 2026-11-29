@@ -275,3 +275,16 @@
   a.ir { min-width: 40px; justify-content: center; }
   .pie a, .marca { display: inline-flex; align-items: center; min-height: 40px; }
 }
+
+/* ===== Impresión (tarjeta de emergencia): sin menú, asistente ni botones flotantes ===== */
+@media print {
+  app-sidebar, app-asistente, app-accesibilidad, .saltar {
+    display: none !important;
+  }
+  .layout {
+    display: block;
+  }
+  body {
+    background: #fff;
+  }
+}

@@ -37,6 +37,9 @@ const TABLAS: Record<string, string> = {
   entrega: 'Entrega de cada activo a su heredero, con el acceso autorizado.',
   guia_legal: 'Guía de preguntas frecuentes y orientación general que consulta el asistente virtual.',
   reclamo: 'Libro de reclamaciones virtual: cada hoja de reclamo o queja, con su código y su estado.',
+  mensaje_postumo: 'Mensajes póstumos (M8): carta o audio del propietario, cifrados; se entregan al liberarse el legado.',
+  caja_cifrada: 'Cajas con llave compartida (M7): secreto cifrado en el navegador del propietario; el servidor no tiene la llave.',
+  parte_llave: 'Huella SHA-256 de la parte de la llave que recibió cada heredero (la parte no se guarda).',
   orientacion_legal_generada: 'Qué guía legal se entregó por cada activo en un proceso.',
   notificacion: 'Mensajes enviados a propietarios o herederos durante un proceso.',
   plan: 'Planes de suscripción (Básico gratuito y Premium) y su límite de herederos.',
@@ -88,7 +91,11 @@ const CAMPOS: Record<string, string> = {
   marca: 'Marca de la tarjeta (VISA, MASTERCARD...).', fecha_transaccion: 'Fecha y hora de la transacción según Niubiz.',
   tipo_comprobante: 'BOLETA (por defecto) o FACTURA.', serie: 'Serie del comprobante (B001 para boletas, F001 para facturas).',
   numero_comprobante: 'Número correlativo del comprobante dentro de su serie.', ruc_cliente: 'RUC del cliente (solo en facturas).', razon_social: 'Razón social del cliente (solo en facturas).', obligatorio: 'Si el documento se asigna a todos los herederos.',
-  ubicacion: 'Dónde está el original del documento (nota del propietario).'
+  ubicacion: 'Dónde está el original del documento (nota del propietario).',
+  fecha_token: 'Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar).', titulo: 'Título.',
+  contenido_cifrado: 'Carta o audio cifrados con AES-256-GCM.', iv: 'Vector de inicio de AES-GCM (base64).',
+  minimo_partes: 'Partes necesarias para abrir la caja (k).', total_partes: 'Partes repartidas (N).',
+  huella: 'SHA-256 de la parte: permite reconocerla sin guardarla.'
 };
 
 function formatearTipo(c: any): string {

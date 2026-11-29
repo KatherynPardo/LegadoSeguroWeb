@@ -1,0 +1,30 @@
+<div class="portal">
+  <header class="cabecera-portal">
+    <a routerLink="/" class="marca-enlace" aria-label="LegadoSeguro, ir a la página de inicio">
+      <app-logo [tamano]="32" />
+      <span class="marca">LegadoSeguro</span>
+    </a>
+  </header>
+
+  <main class="centro">
+    <div class="caja">
+      @if (mensaje()) {
+      <h1>¡Listo!</h1>
+      <p class="aviso-enviado">{{ mensaje() }}</p>
+      <p class="sub">No avisaremos a tus herederos. Puedes cerrar esta página.</p>
+      <p class="enlace"><a routerLink="/login">Ir a iniciar sesión</a></p>
+      } @else {
+      <h1>¿Sigues ahí?</h1>
+      <p class="sub">Te escribimos porque llevas tiempo sin entrar. Si estás bien, confírmalo con este botón y reiniciaremos tu contador de inactividad. No necesitas tu contraseña.</p>
+
+      @if (error()) { <p class="error">{{ error() }}</p> }
+
+      <button type="button" class="boton" [disabled]="enviando() || !token" (click)="confirmar()">
+        {{ enviando() ? 'Confirmando...' : 'Sí, sigo aquí' }}
+      </button>
+      @if (!token) { <p class="error">El enlace está incompleto. Ábrelo de nuevo desde el correo.</p> }
+      <p class="enlace"><a routerLink="/login">Prefiero iniciar sesión</a></p>
+      }
+    </div>
+  </main>
+</div>

@@ -30,6 +30,39 @@
   <p class="nota">No tienes activos asignados en este proceso.</p>
   }
 
+  <!-- Mensajes póstumos (M8) -->
+  @for (m of solicitud().mensajes; track m.titulo + m.fecha) {
+  <div class="entrega mensaje-postumo">
+    <div class="entrega-cabecera">
+      <strong>{{ m.tipo === 'AUDIO' ? '🎙' : '✉' }} {{ m.titulo }}</strong>
+      <span class="etiqueta">Mensaje de {{ solicitud().benefactor }}</span>
+    </div>
+    @if (m.tipo === 'AUDIO') { <audio controls [src]="m.contenido" class="audio-ancho"></audio> }
+    @else { <p class="indicacion carta">{{ m.contenido }}</p> }
+  </div>
+  }
+
+  <!-- Cajas con llave compartida (M7): se abren en este navegador juntando las partes -->
+  @for (c of solicitud().cajas; track c.id) {
+  <div class="entrega caja">
+    <div class="entrega-cabecera">
+      <strong>🔐 {{ c.titulo }}</strong>
+      <span class="etiqueta espera">Necesita {{ c.minimo }} de {{ c.total }} partes</span>
+    </div>
+    @if (abiertas()[c.id]; as contenido) {
+    <p class="indicacion carta">{{ contenido }}</p>
+    } @else {
+    <span class="tipo">Recibieron una parte: {{ c.herederos.join(', ') }}. Junten {{ c.minimo }} y escríbanlas aquí; se abre en este navegador.</span>
+    @for (i of indices(c.minimo); track i) {
+    <input class="parte-llave" [attr.aria-label]="'Parte ' + (i + 1)" [placeholder]="'Parte ' + (i + 1) + ' (LS1-...)'" autocomplete="off"
+           [value]="codigos(c.id)[i] ?? ''" (input)="escribirParte(c.id, i, $any($event.target).value)" />
+    }
+    @if (errorCaja()[c.id]) { <p class="error">{{ errorCaja()[c.id] }}</p> }
+    <button type="button" class="btn-abrir" (click)="abrir(c)">Abrir la caja</button>
+    }
+  </div>
+  }
+
   } @else if (solicitud().confirmado) {
   <!-- ===== Ya confirmó ===== -->
   <div class="resultado ok">

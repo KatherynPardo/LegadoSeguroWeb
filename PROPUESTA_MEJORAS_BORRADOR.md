@@ -1,10 +1,10 @@
 # Propuesta de mejoras de LegadoSeguro (borrador)
 
-**Autoras:** Katheryn Pardo Acosta, Fiorella Stefany Cabanillas Rojas · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02 · **Fecha:** 24/11/2026
+**Autoras:** Katheryn Pardo Acosta, Fiorella Stefany Cabanillas Rojas · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02 · **Fecha:** 29/11/2026
 
 ## 1. Resumen
 
-**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** que el grupo propone para el sistema, ordenadas de mayor a menor impacto. Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración del grupo, no una medición.
+**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** que el grupo propuso para el sistema, ordenadas de mayor a menor impacto. Al 29/11/2026 hay **diez implementadas y probadas** (M1, M2, M3, M4, M5, M7, M8, M10, M11 y M12) y tres siguen como propuesta (M9, M6 y M13). Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración del grupo, no una medición.
 
 ![Mapa de las trece mejoras, ordenadas por impacto](docs/capturas/mejoras-0_mapa.png)
 
@@ -40,7 +40,7 @@
 
 **Qué es.** Las páginas legales que exige vender en línea. **Términos y condiciones** en español e inglés, que se muestran dentro de la compra, en la pantalla Suscripción, con una casilla de aceptación que hay que marcar antes de pagar; el backend también lo exige y deja constancia de la versión aceptada y de la IP. **Política de privacidad** según la Ley N.° 29733 (Congreso de la República del Perú, 2011) y un **libro de reclamaciones virtual** (Congreso de la República del Perú, 2010): una hoja de reclamo o queja que recibe un código (por ejemplo LR-2026-000001), se guarda en la base y se copia por correo cuando el envío de correos está configurado. Los tres están enlazados en el pie del landing.
 
-**Cómo está.** Funciona y se probó: el cobro se bloquea sin aceptar los términos (400) y se desbloquea al aceptarlos; el libro registra la hoja, valida los datos y responde 429 desde la cuarta hoja en un minuto; la accesibilidad de Lighthouse es 100 en las tres páginas. Faltan la **revisión de un abogado** de los textos, la razón social, el RUC y los datos reales de contacto, y una pantalla para que el administrador vea y responda los reclamos, que hoy solo se consultan en la base. Niubiz también pide enviar el comprobante de compra por correo, y eso aún no está.
+**Cómo está.** Funciona y se probó: el cobro se bloquea sin aceptar los términos (400) y se desbloquea al aceptarlos; el libro registra la hoja, valida los datos y responde 429 desde la cuarta hoja en un minuto; la accesibilidad de Lighthouse es 100 en las tres páginas. Desde el 29/11/2026 el administrador ve y responde las hojas en la pestaña **Reclamos** (con el plazo de 15 días hábiles y la respuesta por correo), y el comprobante de compra llega por correo con el PDF adjunto. Faltan la **revisión de un abogado** de los textos, y la razón social, el RUC y los datos reales de contacto.
 
 ![Captura real: términos y condiciones dentro de la pantalla Suscripción, con la casilla de aceptación](docs/capturas/mejora-12_suscripcion_terminos.png)
 
@@ -58,51 +58,63 @@
 
 ![Captura real: inicio del landing page](docs/capturas/mejora-1_landing_inicio.png)
 
-## 3. Mejora en curso
+### 2.6 M4 · Pago de los planes con Niubiz
 
-### 3.1 M4 · Pago del plan Premium con Niubiz
+**Qué es.** Cobro de los planes de pago con tarjeta mediante el formulario Pago Web de Niubiz (VisaNet Perú, 2025). El monto sale siempre de la base, el plan solo se activa con una autorización aprobada y cada pedido se procesa una sola vez.
 
-**Qué es.** Cobro del plan Premium con tarjeta mediante el formulario Pago Web de Niubiz (VisaNet Perú, 2025). El monto sale siempre de la base, el plan solo se activa con una autorización aprobada y cada pedido se procesa una sola vez.
+**Cómo está.** Funciona en el ambiente de pruebas de Niubiz: pagos aprobados y rechazados con sus tarjetas de prueba, boleta o factura en PDF (de demostración) que también llega por correo, y la pestaña **Pagos** del administrador. Los planes (Básico gratis, Premium S/ 9.90 y Familiar S/ 19.90) se administran desde el panel. El cobro real requiere afiliar el comercio y certificarlo.
 
-**Cómo está.** El código está hecho y compila, pero **no se probó ningún cobro**: faltan las credenciales de pruebas que entrega Niubiz. El boceto muestra cómo se verá el formulario sobre la pantalla de Suscripción.
+![Captura real: ventana de pago exitoso con la boleta](docs/capturas/niubiz_resultado_aprobado.png)
 
-![Boceto del formulario de pago sobre la pantalla de Suscripción](docs/capturas/mejora-4_boceto_pago.png)
+### 2.7 M7 · Llave compartida entre herederos
 
-## 4. Mejoras propuestas
+**Qué es.** El propietario guarda un secreto (por ejemplo, la clave maestra de su gestor de contraseñas) en una **caja cifrada en su propio navegador** con la Web Crypto API (Mozilla Developer Network, 2026b). La llave se parte con el esquema de Shamir (1979) en una parte por heredero, y solo k de ellos juntos pueden abrirla. Lleva la regla "k de N confirmaciones" a la criptografía.
 
-### 4.1 M7 · Llave compartida entre herederos
+**Cómo está.** Prototipo funcionando y probado en Chrome. Se usa una librería con auditorías independientes (Privy, 2026), sin inventar criptografía. El servidor guarda solo el texto cifrado y la huella SHA-256 de cada parte: **ni LegadoSeguro ni quien robe la base puede abrir la caja**. Las partes se muestran una sola vez para imprimirlas. Al liberarse el legado, el heredero escribe las partes en su portal y la caja se abre en su navegador, que avisa si una parte está mal escrita. Riesgo declarado: si se pierden demasiadas partes, no hay recuperación.
 
-**Qué es.** El contenido se cifra en el navegador del propietario con la Web Crypto API (Mozilla Developer Network, 2026b) y la llave se reparte en N partes con el esquema de Shamir (1979), una para cada heredero. Solo cuando k de ellos aportan su parte se puede descifrar. Lleva la regla "k de N confirmaciones", que ya existe, a la criptografía.
+![Captura real: partes de la llave generadas en el navegador](docs/capturas/mejora-7_partes.png)
 
-**Cómo sería.** Un prototipo con un activo de prueba, usando la Web Crypto API y una librería de Shamir revisada, sin inventar criptografía. Riesgo declarado: si se pierden las partes, no hay recuperación.
+![Captura real: la caja abierta en el portal del heredero](docs/capturas/mejora-7_abierta.png)
 
-![Boceto del reparto de la llave entre cinco herederos](docs/capturas/mejora-7_boceto_llave.png)
+### 2.8 M8 · Mensaje póstumo
 
-### 4.2 M8 · Mensaje póstumo
+**Qué es.** El propietario escribe una carta o graba un audio con la MediaRecorder API (Mozilla Developer Network, 2026a), para todos sus herederos o para uno. Se guarda cifrado y se entrega junto con los activos al liberarse el legado.
 
-**Qué es.** El propietario graba un audio, un video corto o escribe una carta con la MediaRecorder API (Mozilla Developer Network, 2026a). Queda guardado cifrado y se entrega a los herederos junto con los activos, al terminar el proceso. Se empieza por audio y texto, porque el video pesa más.
+**Cómo está.** Funciona: carta de hasta 5000 caracteres o audio de hasta 90 segundos, cifrados con AES-256-GCM. Solo lo recibe el heredero que confirmó su participación. El video queda para después, porque pesa más.
 
-![Boceto de la pantalla para grabar el mensaje póstumo](docs/capturas/mejora-8_boceto_mensaje.png)
+![Captura real: pantalla Mensajes y llave](docs/capturas/mejora-8_mensajes.png)
 
-### 4.3 M9 · App instalable (PWA) con avisos
+### 2.9 M10 · Verificación "sigo aquí" con un clic
+
+**Qué es.** La alerta de inactividad trae un enlace de un solo uso, que vence con el plazo, para confirmar que el propietario está bien sin iniciar sesión. Se guarda solo la huella del enlace.
+
+**Cómo está.** Funciona: el enlace abre una página con el botón **Sí, sigo aquí** (abrirlo no lo gasta, porque algunos correos revisan los enlaces solos). Al confirmar, la alerta se resuelve y se reinicia el contador. Se probaron los enlaces inválidos, vencidos y repetidos.
+
+![Captura real: página "¿Sigues ahí?"](docs/capturas/mejora-10_sigo_aqui.png)
+
+### 2.10 M11 · Tarjeta de emergencia con código QR
+
+**Qué es.** Una hoja imprimible con las instrucciones para el heredero y un código QR que lleva al portal. No contiene datos sensibles.
+
+**Cómo está.** Funciona desde **Mis Herederos → Tarjeta de emergencia**; al imprimir sale solo la hoja. En local el QR apunta a localhost; después del despliegue apuntará a la dirección pública.
+
+![Captura real: tarjeta de emergencia](docs/capturas/mejora-11_tarjeta.png)
+
+## 3. Mejoras propuestas
+
+### 3.1 M9 · App instalable (PWA) con avisos
 
 **Qué es.** Convertir el sistema en una aplicación instalable en el celular, con notificaciones push para la alerta de inactividad (Angular, 2026). Requiere HTTPS, así que depende del despliegue.
 
 ![Boceto de la notificación en el celular y del botón de instalar](docs/capturas/mejora-9_boceto_pwa.png)
 
-### 4.4 M10 · Verificación "sigo aquí" con un clic
-
-**Qué es.** La alerta de inactividad incluye un enlace de un solo uso, con vencimiento, que reinicia el contador sin iniciar sesión. Reduce los falsos positivos sin bajar la seguridad: se guarda solo la huella del enlace, como ya se hace con el código de verificación.
-
-![Boceto del correo con el botón "Sigo aquí" y su confirmación](docs/capturas/mejora-10_boceto_sigo_aqui.png)
-
-### 4.5 M6 · Idiomas
+### 3.2 M6 · Idiomas
 
 **Qué es.** Un selector de idioma que recuerda la elección. Se empieza por el **inglés** en el landing, el inicio de sesión y el portal del heredero; el portugués queda para después, y el quechua aportaría un valor distinto, pero su traducción debe revisarla un hablante. Los textos legales traducidos son solo informativos.
 
 ![Boceto del landing en inglés con el selector de idioma](docs/capturas/mejora-6_boceto_idiomas.png)
 
-### 4.6 M13 · Identidad de marca: redes sociales y correos institucionales
+### 3.3 M13 · Identidad de marca: redes sociales y correos institucionales
 
 **Qué es.** Un dominio propio, correos por función (soporte, contacto, privacidad, legal, facturación y otros) y perfiles en Facebook, Instagram, X, LinkedIn y TikTok con la identidad del sistema: azul y dorado, con turquesa, coral y crema como apoyos con una función. El coral es el único acento fuerte, solo para botones de acción, y se oscureció para que el texto blanco tenga buen contraste. Son bocetos de diseño: los nombres de usuario deben comprobarse en cada red.
 
@@ -120,23 +132,16 @@
 
 ![Boceto de la publicación tipo de 1080 por 1080 píxeles](docs/capturas/redes-6_publicacion_tipo.png)
 
-### 4.7 M11 · Tarjeta de emergencia con código QR
+## 4. Cronograma
 
-**Qué es.** Una hoja imprimible, generada en el navegador, con las instrucciones para el heredero y un código QR que lleva al portal. No contiene datos sensibles. El código del boceto es ilustrativo.
-
-![Boceto de la tarjeta de emergencia](docs/capturas/mejora-11_boceto_qr.png)
-
-## 5. Cronograma
-
-Tabla: Cronograma previsto
-| Fecha | Qué se hace |
+Tabla: Cronograma real
+| Fecha | Qué se hizo |
 |---|---|
-| Lunes 23 y martes 24/11 | M3, M1, M5, M2 y M12 implementadas y probadas; presentar la propuesta |
-| Miércoles 25/11 | Revisión de M5 y M2 en las pantallas con sesión; pantalla del administrador para los reclamos; comprobante de compra por correo |
-| Jueves 26/11 | Reflejar lo implementado en el manual y tomar las capturas; si alcanza el tiempo, empezar el prototipo de M7 |
-| Viernes 27/11 | Presentación en borrador |
-| Hasta el martes 01/12 | Si alcanza el tiempo: prototipo de M7; exposiciones desde el 01/12 |
-| Al recibir las credenciales | M4: pruebas del cobro con Niubiz |
+| Lunes 23 y martes 24/11 | M3, M1, M5, M2 y M12 implementadas y probadas; M4 probada en el ambiente de pruebas de Niubiz |
+| Del 25 al 28/11 | Boleta y factura en PDF, correlativos sin saltos, manual y capturas |
+| Domingo 29/11 | Planes administrables, bandejas del administrador (pagos, reclamos, fallecimientos), validador externo, comprobante por correo; M7, M8, M10 y M11 implementadas y probadas de punta a punta |
+| Martes 01/12 | Exposición |
+| Después del despliegue | M9 (requiere HTTPS), M6 y M13 |
 
 ## Referencias
 
@@ -147,6 +152,7 @@ ref: Mozilla Developer Network. (2026a). *MediaRecorder API*. https://developer.
 ref: Mozilla Developer Network. (2026b). *Web Crypto API*. https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API
 ref: Mozilla Developer Network. (2026c). *Web Speech API*. https://developer.mozilla.org/en-US/docs/Web/API/Web_Speech_API
 ref: PostgreSQL Global Development Group. (2026). *PostgreSQL documentation: Full text search*. https://www.postgresql.org/docs/current/textsearch.html
+ref: Privy. (2026). *shamir-secret-sharing* (versión 0.0.4) [Software]. GitHub. https://github.com/privy-io/shamir-secret-sharing
 ref: Shamir, A. (1979). How to share a secret. *Communications of the ACM, 22*(11), 612-613. https://doi.org/10.1145/359168.359176
 ref: VisaNet Perú. (2025). *Documento de integración: Formulario "Pago Web" (versión 6.0)* [Documento PDF]. Niubiz.
 ref: World Wide Web Consortium. (2018). *Web Content Accessibility Guidelines (WCAG) 2.1*. https://www.w3.org/TR/WCAG21/

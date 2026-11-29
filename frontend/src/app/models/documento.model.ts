@@ -1,3 +1,5 @@
+import { CajaEntregada, MensajeEntregado } from './legado.model';
+
 // ---- Administrador: catálogo de requisitos ----
 export interface Requisito {
     id: number;
@@ -82,6 +84,8 @@ export interface Solicitud {
     objetado: boolean;
     activos: number;
     entregas: EntregaHeredero[];
+    mensajes: MensajeEntregado[]; // mensajes póstumos (solo con el legado liberado)
+    cajas: CajaEntregada[];       // cajas con llave compartida (solo con el legado liberado)
 }
 
 export interface SesionPortal {

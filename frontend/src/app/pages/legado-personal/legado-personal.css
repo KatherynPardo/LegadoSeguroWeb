@@ -1,0 +1,147 @@
+.subtitulo {
+  font-size: 1.25rem;
+  font-weight: 700;
+  margin: 28px 0 12px;
+}
+
+.dos-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 20px;
+  align-items: start;
+}
+
+.tarjeta label {
+  display: block;
+  margin-top: 12px;
+  font-weight: 600;
+}
+
+.ayuda {
+  margin: 0 0 8px;
+  color: var(--tx-suave);
+  font-size: 0.9375rem;
+}
+
+.tipo-mensaje {
+  display: flex;
+  gap: 20px;
+}
+
+.tipo-mensaje label {
+  margin-top: 6px;
+  font-weight: 400;
+}
+
+.contador-texto {
+  font-size: 0.8125rem;
+  color: var(--tx-suave);
+}
+
+.grabadora {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.titulo-lista {
+  font-size: 1rem;
+  font-weight: 700;
+  margin: 0 0 8px;
+}
+
+.fila-lista {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid var(--borde);
+}
+
+.fila-lista span {
+  display: block;
+  font-size: 0.875rem;
+  color: var(--tx-suave);
+}
+
+.botones-fila {
+  display: flex;
+  gap: 6px;
+}
+
+.nota-cifrado {
+  margin-top: 12px;
+  font-size: 0.8125rem;
+}
+
+.audio-ancho {
+  width: 100%;
+}
+
+.texto-carta {
+  white-space: pre-line;
+}
+
+/* Partes de la llave: hoja que se imprime una sola vez */
+.partes-fondo {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(15, 35, 80, 0.55);
+}
+
+.partes {
+  width: min(760px, 100%);
+  max-height: 90vh;
+  overflow: auto;
+  padding: 24px 28px;
+  background: var(--bg-card);
+  border-radius: 14px;
+}
+
+.partes h2 {
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.aviso-partes {
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--bg-aviso);
+  color: var(--tx-aviso);
+}
+
+.parte {
+  padding: 12px 0;
+  border-top: 1px dashed var(--borde);
+}
+
+.parte code {
+  display: block;
+  margin-top: 6px;
+  font-size: 0.9375rem;
+  word-break: break-all;
+  color: var(--tx);
+}
+
+@media print {
+  .no-imprimir {
+    display: none !important;
+  }
+  .partes-fondo {
+    position: static;
+    background: none;
+    padding: 0;
+  }
+  .partes {
+    max-height: none;
+    border: 1px solid #999;
+  }
+}

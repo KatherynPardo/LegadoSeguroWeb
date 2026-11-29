@@ -1,0 +1,47 @@
+<header class="barra no-imprimir">
+  <h1>Tarjeta de emergencia</h1>
+</header>
+
+<section class="pagina">
+  <p class="ayuda no-imprimir">Imprime esta hoja y guárdala con tus documentos importantes, o entrégasela a tus herederos. Les dice qué hacer si te pasa algo y no contiene datos sensibles: ni contraseñas, ni montos, ni números de cuenta.</p>
+  @if (error()) { <p class="error-form">{{ error() }}</p> }
+
+  @if (datos(); as d) {
+  <article class="hoja">
+    <div class="hoja-cabecera">
+      <app-logo [tamano]="36" />
+      <div>
+        <strong>LegadoSeguro</strong>
+        <span>Tarjeta de emergencia</span>
+      </div>
+    </div>
+
+    <p class="titular"><strong>{{ d.titular }}</strong> dejó organizado su legado digital en LegadoSeguro.</p>
+
+    <div class="cuerpo">
+      <div class="pasos">
+        <h2>Si le pasó algo, sigue estos pasos</h2>
+        <ol>
+          <li>Escanea el código o entra a <strong>{{ d.portal }}</strong>.</li>
+          <li>Escribe el correo con el que te designaron. Te llegará un código para entrar.</li>
+          <li>En tu espacio de heredero, usa <strong>"Reportar fallecimiento"</strong> con el número del acta de defunción.</li>
+          <li>Reúne los documentos que te pide la lista y sigue las verificaciones (DNI y selfie).</li>
+        </ol>
+        @if (d.herederos.length) {
+        <p class="designados">Herederos designados: {{ nombres(d) }}</p>
+        }
+      </div>
+      <figure class="qr">
+        <img [src]="d.qr" alt="Código QR que abre el portal del heredero" width="180" height="180" />
+        <figcaption>Portal del heredero</figcaption>
+      </figure>
+    </div>
+
+    <p class="pie">Esta tarjeta no da acceso a nada por sí sola: cada heredero entra con su correo y un código, y el legado solo se libera tras las verificaciones y la espera que el titular definió.</p>
+  </article>
+
+  <div class="botones-form no-imprimir">
+    <button type="button" class="btn btn-primary" (click)="imprimir()">Imprimir o guardar en PDF</button>
+  </div>
+  }
+</section>

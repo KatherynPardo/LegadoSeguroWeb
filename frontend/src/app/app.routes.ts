@@ -14,6 +14,9 @@ import { Procesos } from './pages/procesos/procesos';
 import { Registro } from './pages/registro/registro';
 import { Admin } from './pages/admin/admin';
 import { ValidadorPagina } from './pages/validador/validador';
+import { SigoAqui } from './pages/sigo-aqui/sigo-aqui';
+import { Tarjeta } from './pages/tarjeta/tarjeta';
+import { LegadoPersonal } from './pages/legado-personal/legado-personal';
 import { Historial } from './pages/historial/historial';
 import { Suscripcion } from './pages/suscripcion/suscripcion';
 import { Reportes } from './pages/reportes/reportes';
@@ -28,6 +31,7 @@ export const routes: Routes = [
   { path: 'recuperar', component: Recuperar },
   { path: 'portal', component: Portal }, // portal del heredero (tiene su propia sesión)
   { path: 'validador', component: ValidadorPagina }, // portal del validador externo (tiene su propia sesión)
+  { path: 'sigo-aqui', component: SigoAqui }, // M10: confirmar desde el correo de alerta que sigue activo
   // Páginas legales públicas
   { path: 'terminos', component: Terminos },
   { path: 'privacidad', component: Privacidad },
@@ -43,5 +47,7 @@ export const routes: Routes = [
   { path: 'usuarios', component: Admin, canActivate: [authGuard, adminGuard] },
   { path: 'historial', component: Historial, canActivate: [authGuard] },
   { path: 'perfil', component: Perfil, canActivate: [authGuard] },
+  { path: 'tarjeta', component: Tarjeta, canActivate: [authGuard] }, // M11: tarjeta de emergencia imprimible
+  { path: 'mensajes', component: LegadoPersonal, canActivate: [authGuard] }, // M8 y M7: mensajes póstumos y llave compartida
   { path: '**', redirectTo: 'dashboard' }
 ];

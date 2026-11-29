@@ -12,7 +12,9 @@ function escapar(texto: string): string {
 // Los códigos de 6 dígitos se destacan en una caja grande.
 function plantillaHtml(asunto: string, texto: string): string {
   const parrafos = texto.split('\n').map(linea => {
-    const limpia = escapar(linea.trim());
+    const limpia = escapar(linea.trim())
+      // Las direcciones web se vuelven enlaces (por ejemplo, el de "sigo aquí")
+      .replace(/(https?:\/\/[^\s<]+)/g, '<a href="$1" style="color:#1A4E8A;font-weight:700">$1</a>');
     if (!limpia) return '';
     const conCodigo = limpia.replace(/\b([0-9]{6})\b/g,
       '</p><div style="margin:18px 0;padding:14px;background:#EEF4FB;border-radius:8px;text-align:center;font-size:32px;font-weight:700;letter-spacing:8px;color:#1A4E8A">$1</div><p style="margin:0 0 12px">');

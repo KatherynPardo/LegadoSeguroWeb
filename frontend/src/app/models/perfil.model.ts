@@ -20,3 +20,11 @@ export interface CambiarPassword {
     actual: string;
     nueva: string;
 }
+
+// Tarjeta de emergencia (M11): lo que se imprime para el heredero, sin datos sensibles
+export interface TarjetaEmergencia {
+    titular: string;
+    herederos: { nombres: string; parentesco: string }[];
+    portal: string; // dirección del portal del heredero
+    qr: string;     // imagen del código QR (data URL)
+}

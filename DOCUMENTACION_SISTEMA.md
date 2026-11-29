@@ -87,6 +87,7 @@
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
 | RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
 | RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
+| RF-15 | El propietario deja mensajes póstumos (carta o audio) y secretos cifrados con llave compartida entre sus herederos; se entregan al liberarse el legado. |
 
 ### Requerimientos no funcionales
 
@@ -158,7 +159,7 @@ Se genera automáticamente. Si cambia la base de datos, se ejecuta `npm run dicc
 
 <!-- DICCIONARIO:INICIO -->
 
-**Generado automáticamente desde la base de datos el 29/11/2026** · 35 tablas.
+**Generado automáticamente desde la base de datos el 29/11/2026** · 38 tablas.
 
 #### actividad_usuario
 
@@ -216,6 +217,8 @@ Cada activo digital del propietario: cuenta, correo, red social, cuenta bancaria
 | fecha_alerta | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | — |
 | fecha_limite | TIMESTAMPTZ | — | NOT NULL | — |
 | estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ENVIADA'; CHECK (((estado)= ANY ((ARRAY['ENVIADA', 'RESUELTA', 'VENCIDA'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| token_hash | VARCHAR(64) | — | Puede ser vacío | Token cifrado. |
+| fecha_token | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar). |
 
 #### auditoria
 
@@ -250,6 +253,21 @@ Herederos designados por cada propietario.
 | correo_verificado | BOOLEAN | — | NOT NULL; Por defecto false | false = pendiente de validar; pasa a true con el código del propietario o al validar el DNI en un proceso. |
 
 Valores únicos adicionales: (id_usuario_propietario, dni) WHERE ((estado)::text = 'ACTIVO'::text).
+
+#### caja_cifrada
+
+Cajas con llave compartida (M7): secreto cifrado en el navegador del propietario; el servidor no tiene la llave.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_caja | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
+| titulo | VARCHAR(100) | — | NOT NULL | Título. |
+| contenido | TEXT | — | NOT NULL | Texto completo. |
+| iv | VARCHAR(32) | — | NOT NULL | Vector de inicio de AES-GCM (base64). |
+| minimo_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes necesarias para abrir la caja (k). |
+| total_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes repartidas (N). |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
 
 #### codigo_verificacion
 
@@ -372,6 +390,20 @@ Cada cambio de monto de un activo, con fecha, usuario e IP.
 | ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
 | monto_cifrado | TEXT | — | Puede ser vacío | Monto cifrado con AES-256. |
 
+#### mensaje_postumo
+
+Mensajes póstumos (M8): carta o audio del propietario, cifrados; se entregan al liberarse el legado.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_mensaje | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
+| id_beneficiario | INT | FK → beneficiario | Puede ser vacío | Referencia a beneficiario. |
+| tipo | VARCHAR(10) | — | NOT NULL; CHECK (((tipo)= ANY ((ARRAY['TEXTO', 'AUDIO'])[]))) | Tipo (FREE o PREMIUM en los planes). |
+| titulo | VARCHAR(100) | — | NOT NULL | Título. |
+| contenido_cifrado | TEXT | — | NOT NULL | Carta o audio cifrados con AES-256-GCM. |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+
 #### notificacion
 
 Mensajes enviados a propietarios o herederos durante un proceso.
@@ -444,6 +476,16 @@ Pagos de las suscripciones con Niubiz: un intento de cobro por fila, con su núm
 | razon_social | VARCHAR(150) | — | Puede ser vacío; CHECK ((((tipo_comprobante)<> 'FACTURA') OR (((ruc_cliente)~ '^[0-9]{11}$') AND (razon_social IS NOT NULL)))) | Razón social del cliente (solo en facturas). |
 
 Valores únicos adicionales: (numero_pedido) WHERE (numero_pedido IS NOT NULL); (serie, numero_comprobante) WHERE (serie IS NOT NULL).
+
+#### parte_llave
+
+Huella SHA-256 de la parte de la llave que recibió cada heredero (la parte no se guarda).
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_caja | INT | PK, FK → caja_cifrada | NOT NULL | Referencia a caja_cifrada. |
+| id_beneficiario | INT | PK, FK → beneficiario | NOT NULL | Referencia a beneficiario. |
+| huella | VARCHAR(64) | — | NOT NULL | SHA-256 de la parte: permite reconocerla sin guardarla. |
 
 #### plan
 
@@ -693,6 +735,7 @@ Cada fila es una llave foránea. La cardinalidad se lee de la tabla padre (1) a 
 | usuario | alerta_inactividad | id_usuario | 1 : N |
 | usuario | auditoria | id_usuario | 1 : N |
 | usuario | beneficiario | id_usuario_propietario | 1 : N |
+| usuario | caja_cifrada | id_usuario | 1 : N |
 | usuario | codigo_verificacion | id_usuario | 1 : N |
 | activo_digital | confirmacion_beneficiario | id_activo | 1 : N |
 | beneficiario | confirmacion_beneficiario | id_beneficiario | 1 : N |
@@ -706,6 +749,8 @@ Cada fila es una llave foránea. La cardinalidad se lee de la tabla padre (1) a 
 | proceso_liberacion | entrega | id_proceso | 1 : N |
 | activo_digital | historial_monto | id_activo | 1 : N |
 | usuario | historial_monto | id_usuario | 1 : N |
+| beneficiario | mensaje_postumo | id_beneficiario | 1 : N |
+| usuario | mensaje_postumo | id_usuario | 1 : N |
 | beneficiario | notificacion | id_beneficiario_destinatario | 1 : N |
 | proceso_liberacion | notificacion | id_proceso | 1 : N |
 | usuario | notificacion | id_usuario_destinatario | 1 : N |
@@ -716,6 +761,8 @@ Cada fila es una llave foránea. La cardinalidad se lee de la tabla padre (1) a 
 | guia_legal | orientacion_legal_generada | id_guia | 1 : N |
 | proceso_liberacion | orientacion_legal_generada | id_proceso | 1 : N |
 | suscripcion | pago | id_suscripcion | 1 : N |
+| beneficiario | parte_llave | id_beneficiario | 1 : N |
+| caja_cifrada | parte_llave | id_caja | 1 : N |
 | activo_digital | proceso_activo | id_activo | 1 : N |
 | proceso_liberacion | proceso_activo | id_proceso | 1 : N |
 | regla_liberacion | proceso_liberacion | id_regla | 1 : N |

@@ -1,0 +1,150 @@
+<header class="barra no-imprimir">
+  <h1>Mensajes y llave</h1>
+</header>
+
+<section class="pagina no-imprimir">
+  @if (mensajeOk()) { <p class="ok-form">{{ mensajeOk() }}</p> }
+  @if (error()) { <p class="error-form">{{ error() }}</p> }
+
+  <!-- ===== M8 · Mensajes póstumos ===== -->
+  <h2 class="subtitulo">Mensajes para tus herederos</h2>
+  <div class="dos-columnas">
+    <div class="tarjeta">
+      <p class="ayuda">Escribe una carta o graba un audio. Se guarda cifrado y tus herederos lo reciben solo cuando se libere tu legado.</p>
+      <div class="tipo-mensaje" role="radiogroup" aria-label="Tipo de mensaje">
+        <label><input type="radio" name="tipo" value="TEXTO" [(ngModel)]="tipo" /> Carta</label>
+        <label><input type="radio" name="tipo" value="AUDIO" [(ngModel)]="tipo" /> Audio</label>
+      </div>
+
+      <label for="tituloMsg">Título</label>
+      <input id="tituloMsg" class="form-control" maxlength="100" [(ngModel)]="titulo" placeholder="Por ejemplo: Para mi familia" />
+
+      <label for="para">Para</label>
+      <select id="para" class="form-select" [(ngModel)]="para">
+        <option [ngValue]="null">Todos mis herederos</option>
+        @for (h of herederos(); track h.id) { <option [ngValue]="h.id">{{ h.nombres }} {{ h.apellidos }}</option> }
+      </select>
+
+      @if (tipo === 'TEXTO') {
+      <label for="carta">Carta</label>
+      <textarea id="carta" class="form-control" rows="6" maxlength="5000" [(ngModel)]="carta"></textarea>
+      <span class="contador-texto">{{ carta.length }} / 5000</span>
+      } @else {
+      <div class="grabadora">
+        @if (!grabando()) {
+        <button type="button" class="btn btn-outline-primary" (click)="grabar()">● {{ audio() ? 'Grabar de nuevo' : 'Grabar audio' }}</button>
+        } @else {
+        <button type="button" class="btn btn-danger" (click)="detenerGrabacion()">■ Detener ({{ segundos() }} s de 90)</button>
+        }
+        @if (audio() && !grabando()) { <audio controls [src]="audio()"></audio> }
+      </div>
+      }
+
+      <div class="botones-form">
+        <button type="button" class="btn btn-primary" [disabled]="!puedeGuardarMensaje()" (click)="guardarMensaje()">
+          {{ guardando() ? 'Guardando...' : 'Guardar mensaje cifrado' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h3 class="titulo-lista">Tus mensajes</h3>
+      @for (m of mensajes(); track m.id) {
+      <div class="fila-lista">
+        <div>
+          <strong>{{ m.tipo === 'AUDIO' ? '🎙' : '✉' }} {{ m.titulo }}</strong>
+          <span>Para: {{ m.para }} · {{ m.fecha | date: 'dd/MM/yyyy' }}</span>
+        </div>
+        <div class="botones-fila">
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirMensaje(m)">{{ m.tipo === 'AUDIO' ? 'Escuchar' : 'Leer' }}</button>
+          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="eliminarMensaje(m)">Eliminar</button>
+        </div>
+      </div>
+      } @empty {
+      <p class="vacio">Todavía no dejaste mensajes.</p>
+      }
+    </div>
+  </div>
+
+  <!-- ===== M7 · Llave compartida ===== -->
+  <h2 class="subtitulo">Caja con llave compartida</h2>
+  <div class="dos-columnas">
+    <div class="tarjeta">
+      <p class="ayuda">Guarda un secreto (por ejemplo, la clave maestra de tu gestor de contraseñas). <strong>Se cifra en este navegador</strong> y la llave se parte entre tus herederos: para abrirla, varios de ellos tendrán que juntar sus partes, y solo cuando se libere tu legado. Ni LegadoSeguro puede abrirla. Si se pierden demasiadas partes, no hay forma de recuperarla.</p>
+
+      <label for="tituloCaja">Título</label>
+      <input id="tituloCaja" class="form-control" maxlength="100" [(ngModel)]="tituloCaja" placeholder="Por ejemplo: Clave del gestor de contraseñas" />
+
+      <label for="secreto">Secreto</label>
+      <textarea id="secreto" class="form-control" rows="3" maxlength="2000" [(ngModel)]="secreto" autocomplete="off"></textarea>
+
+      <label>Herederos que recibirán una parte (al menos 2)</label>
+      @for (h of herederos(); track h.id) {
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" [id]="'parte' + h.id" [checked]="elegidos.includes(h.id)" (change)="alternarHeredero(h.id)" />
+        <label class="form-check-label" [for]="'parte' + h.id">{{ h.nombres }} {{ h.apellidos }}</label>
+      </div>
+      } @empty {
+      <p class="vacio">Primero designa herederos.</p>
+      }
+
+      @if (elegidos.length >= 2) {
+      <label for="minimo">Partes necesarias para abrirla</label>
+      <select id="minimo" class="form-select" [(ngModel)]="minimo">
+        @for (k of opcionesMinimo(); track k) { <option [ngValue]="k">{{ k }} de {{ elegidos.length }}</option> }
+      </select>
+      }
+
+      <div class="botones-form">
+        <button type="button" class="btn btn-primary" [disabled]="!puedeCerrar()" (click)="cerrar()">
+          {{ cerrando() ? 'Cifrando...' : 'Cifrar y repartir la llave' }}
+        </button>
+      </div>
+    </div>
+
+    <div class="tarjeta">
+      <h3 class="titulo-lista">Tus cajas</h3>
+      @for (c of cajas(); track c.id) {
+      <div class="fila-lista">
+        <div>
+          <strong>🔐 {{ c.titulo }}</strong>
+          <span>Se abre con {{ c.minimo }} de {{ c.total }} partes · {{ c.herederos.join(', ') }}</span>
+        </div>
+        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="eliminarCaja(c)">Eliminar</button>
+      </div>
+      } @empty {
+      <p class="vacio">Todavía no tienes cajas cifradas.</p>
+      }
+      <p class="ayuda nota-cifrado">El servidor guarda solo el texto cifrado y una huella de cada parte (SHA-256). La llave y las partes nunca salen de este navegador.</p>
+    </div>
+  </div>
+</section>
+
+<!-- Mensaje abierto -->
+<app-modal [titulo]="abierto()?.titulo ?? ''" [abierto]="!!abierto()" (cerrar)="abierto.set(null)">
+  @if (abierto(); as a) {
+  @if (a.tipo === 'AUDIO') { <audio controls [src]="a.contenido" class="audio-ancho"></audio> }
+  @else { <p class="texto-carta">{{ a.contenido }}</p> }
+  }
+</app-modal>
+
+<!-- Partes de la llave: se muestran una sola vez -->
+@if (partes(); as lista) {
+<div class="partes-fondo">
+  <article class="partes">
+    <h2>Partes de la llave: {{ tituloPartes }}</h2>
+    <p class="aviso-partes no-imprimir">Imprime esta hoja o copia cada parte y entrégasela a su heredero. <strong>No se volverán a mostrar</strong> y LegadoSeguro no las guarda.</p>
+    @for (p of lista; track p.codigo) {
+    <div class="parte">
+      <span>Parte para <strong>{{ p.heredero }}</strong></span>
+      <code>{{ p.codigo }}</code>
+    </div>
+    }
+    <p class="ayuda">Cuando se libere el legado, los herederos entran a su espacio en LegadoSeguro, juntan las partes necesarias y abren la caja.</p>
+    <div class="botones-form no-imprimir">
+      <button type="button" class="btn btn-outline-secondary" (click)="imprimirPartes()">Imprimir</button>
+      <button type="button" class="btn btn-primary" (click)="cerrarPartes()">Ya las entregué</button>
+    </div>
+  </article>
+</div>
+}

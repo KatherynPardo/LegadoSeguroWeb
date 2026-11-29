@@ -4,7 +4,9 @@
 //   2. PROCESO: si el plazo termina y no entró, recién ahí se abre el proceso y se avisa a los herederos.
 // Si el propietario inicia sesión durante el plazo, la alerta queda resuelta y no pasa nada más.
 
+import crypto from 'crypto';
 import { pool } from '../config/database';
+import { FRONTEND_URL } from '../config/env';
 import { avisarInicioProceso, liberarProcesosListos } from './liberacion.service';
 import { notificar } from './notificacion.service';
 
@@ -73,10 +75,12 @@ async function buscarInactivosReal(): Promise<Inactivo[]> {
 
 // Guarda la alerta y le avisa al propietario cuánto plazo tiene
 async function enviarAlerta(c: Inactivo): Promise<void> {
+  // M10: enlace de un solo uso para confirmar "sigo aquí" sin iniciar sesión; se guarda solo su huella
+  const token = crypto.randomBytes(32).toString('hex');
   const alerta = await pool.query(
-    `INSERT INTO alerta_inactividad (id_usuario, id_regla, fecha_limite)
-     VALUES ($1, $2, NOW() + make_interval(days => $3)) RETURNING fecha_limite`,
-    [c.id_usuario, c.id_regla, c.dias_gracia]
+    `INSERT INTO alerta_inactividad (id_usuario, id_regla, fecha_limite, token_hash)
+     VALUES ($1, $2, NOW() + make_interval(days => $3), $4) RETURNING fecha_limite`,
+    [c.id_usuario, c.id_regla, c.dias_gracia, crypto.createHash('sha256').update(token).digest('hex')]
   );
 
   const dias = Math.floor((Date.now() - new Date(c.ultima_actividad).getTime()) / 86400000);
@@ -87,7 +91,9 @@ async function enviarAlerta(c: Inactivo): Promise<void> {
     null,
     'LegadoSeguro: ¿sigues ahí? Confirma que estás bien',
     `Hola ${c.nombres}, llevas ${dias} días sin entrar a LegadoSeguro y tu regla pide actuar a los ${c.dias_inactividad}. ` +
-      `Tienes hasta el ${limite} (${c.dias_gracia} días) para iniciar sesión. Si no entras, avisaremos a tus herederos y comenzará el proceso de liberación.`
+      `Tienes hasta el ${limite} (${c.dias_gracia} días) para iniciar sesión. Si no entras, avisaremos a tus herederos y comenzará el proceso de liberación.\n\n` +
+      `Si estás bien, confírmalo con un clic (sin contraseña): ${FRONTEND_URL}/sigo-aqui?t=${token}\n` +
+      'El enlace sirve una sola vez y vence con el plazo. No lo compartas.'
   );
 
   await pool.query(

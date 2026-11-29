@@ -19,9 +19,12 @@ import suscripcionRoutes from './suscripcion.routes';
 import reporteRoutes from './reporte.routes';
 import portalRoutes from './portal.routes';
 import validadorRoutes from './validador.routes';
+import legadoPersonalRoutes from './legado-personal.routes';
 import pagoRoutes from './pago.routes';
 import asistenteRoutes from './asistente.routes';
 import reclamoRoutes from './reclamo.routes';
+import { confirmar as confirmarSigoAqui } from '../controllers/sigo-aqui.controller';
+import { limitarPorMinuto } from '../middlewares/limite.middleware';
 import { verPlanes } from '../controllers/suscripcion.controller';
 import { soloAdmin } from '../middlewares/admin.middleware';
 
@@ -37,6 +40,7 @@ router.use('/pago', pagoRoutes);     // respuesta del formulario de pago de Niub
 router.get('/planes', verPlanes);    // planes y precios, para la página de inicio
 router.use('/asistente', asistenteRoutes); // asistente virtual de orientación
 router.use('/reclamos', reclamoRoutes);    // libro de reclamaciones virtual
+router.post('/sigo-aqui', limitarPorMinuto(10), confirmarSigoAqui); // "sigo aquí" desde el correo de alerta (enlace de un solo uso)
 
 // Rutas protegidas: hace falta haber iniciado sesión
 router.use('/beneficiarios', verificarToken, beneficiarioRoutes);
@@ -46,6 +50,7 @@ router.use('/tipos-activo', verificarToken, tipoActivoRoutes);
 router.use('/perfil', verificarToken, perfilRoutes);
 router.use('/reniec', verificarToken, reniecRoutes);
 router.use('/reglas', verificarToken, reglaRoutes);
+router.use('/legado', verificarToken, legadoPersonalRoutes); // mensajes póstumos y llave compartida
 router.use('/procesos', verificarToken, procesoRoutes);
 router.use('/entidades', verificarToken, entidadRoutes);
 router.use('/historial', verificarToken, historialRoutes);

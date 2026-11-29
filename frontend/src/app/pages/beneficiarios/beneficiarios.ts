@@ -1,5 +1,6 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Router } from '@angular/router';
 import { BeneficiarioService } from '../../services/beneficiario.service';
@@ -13,7 +14,7 @@ import { Modal } from '../../components/modal/modal';
 
 @Component({
   selector: 'app-beneficiarios',
-  imports: [FormsModule, Modal],
+  imports: [FormsModule, Modal, RouterLink],
   templateUrl: './beneficiarios.html',
   styleUrl: './beneficiarios.css'
 })

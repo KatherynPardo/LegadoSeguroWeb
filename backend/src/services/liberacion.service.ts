@@ -10,6 +10,8 @@ import { pool } from '../config/database';
 import { cifrar, descifrar } from '../utils/cifrado';
 import { notificar } from './notificacion.service';
 import { solicitarValidacion } from './validador.service';
+import { mensajesParaHeredero } from './mensaje.service';
+import { cajasParaHeredero } from './caja.service';
 
 type Db = Pick<PoolClient, 'query'>;
 
@@ -163,7 +165,18 @@ export async function solicitudesDelHeredero(correo: string) {
   const solicitudes = [];
   for (const s of r.rows) {
     let entregas: any[] = [];
+    let mensajes: any[] = [];
+    let cajas: any[] = [];
     if (s.estado === 'LIBERADO') {
+      // Mensajes póstumos (M8) y cajas con llave compartida (M7): con el legado liberado y solo para quien
+      // confirmó su participación (verificó DNI y selfie), igual que los activos
+      if (s.confirmado) {
+        const dueno = await pool.query('SELECT id_usuario_propietario FROM proceso_liberacion WHERE id_proceso = $1', [s.idProceso]);
+        const idDueno = dueno.rows[0].id_usuario_propietario;
+        mensajes = await mensajesParaHeredero(idDueno, s.idBeneficiario);
+        cajas = await cajasParaHeredero(idDueno, s.idBeneficiario);
+      }
+
       const e = await pool.query(
         `SELECT a.nombre AS activo, t.nombre AS tipo, a.indicaciones_cifradas, en.estado, ef.nombre AS banco, dt.ultimos4
          FROM entrega en
@@ -187,7 +200,7 @@ export async function solicitudesDelHeredero(correo: string) {
         [s.idProceso, s.idBeneficiario]
       );
     }
-    solicitudes.push({ ...s, entregas });
+    solicitudes.push({ ...s, entregas, mensajes, cajas });
   }
   return solicitudes;
 }

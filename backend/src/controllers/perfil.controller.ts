@@ -2,7 +2,7 @@
 
 import { Request, Response } from 'express';
 import { esCorreo, esTelefono, texto } from '../utils/validar';
-import { actualizarPerfil, cambiarPassword, obtenerPerfil } from '../services/perfil.service';
+import { actualizarPerfil, cambiarPassword, datosTarjeta, obtenerPerfil } from '../services/perfil.service';
 
 export async function verPerfil(_req: Request, res: Response) {
   try {
@@ -70,5 +70,20 @@ export async function editarPassword(req: Request, res: Response) {
   } catch (error) {
     console.error('Error al cambiar la contraseña:', error);
     res.status(500).json({ mensaje: 'Error al cambiar la contraseña' });
+  }
+}
+
+// GET /api/perfil/tarjeta: datos y QR de la tarjeta de emergencia (M11)
+export async function verTarjeta(_req: Request, res: Response) {
+  try {
+    const datos = await datosTarjeta(res.locals.usuarioId);
+    if (!datos) {
+      res.status(404).json({ mensaje: 'Usuario no encontrado' });
+      return;
+    }
+    res.json(datos);
+  } catch (error) {
+    console.error('Error al preparar la tarjeta de emergencia:', error);
+    res.status(500).json({ mensaje: 'Error al preparar la tarjeta' });
   }
 }

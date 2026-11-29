@@ -309,3 +309,26 @@
   .botones { flex-direction: column; }
   .paso { flex-wrap: wrap; }
 }
+
+/* Mensajes póstumos y caja con llave compartida */
+.carta { white-space: pre-line; }
+.audio-ancho { width: 100%; margin-top: 8px; }
+.parte-llave {
+  display: block;
+  width: 100%;
+  margin-top: 8px;
+  padding: 10px 12px;
+  border: 1px solid var(--borde);
+  border-radius: 8px;
+  background: var(--bg-suave);
+  font-family: monospace;
+}
+.btn-abrir {
+  margin-top: 10px;
+  padding: 8px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #1A4E8A;
+  color: #fff;
+  font-weight: 600;
+}

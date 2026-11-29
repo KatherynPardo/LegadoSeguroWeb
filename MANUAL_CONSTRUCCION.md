@@ -75,6 +75,7 @@ Tabla: Requerimientos funcionales
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
 | RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
 | RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
+| RF-15 | El propietario deja mensajes póstumos (carta o audio) y secretos cifrados con llave compartida entre sus herederos; se entregan al liberarse el legado. |
 
 ### 1.7 Requerimientos no funcionales
 
@@ -237,6 +238,8 @@ Cada activo digital del propietario: cuenta, correo, red social, cuenta bancaria
 | fecha_alerta | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | — |
 | fecha_limite | TIMESTAMPTZ | — | NOT NULL | — |
 | estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ENVIADA'; CHECK (((estado)= ANY ((ARRAY['ENVIADA', 'RESUELTA', 'VENCIDA'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| token_hash | VARCHAR(64) | — | Puede ser vacío | Token cifrado. |
+| fecha_token | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar). |
 
 #### auditoria
 
@@ -271,6 +274,22 @@ Herederos designados por cada propietario.
 | correo_verificado | BOOLEAN | — | NOT NULL; Por defecto false | false = pendiente de validar; pasa a true con el código del propietario o al validar el DNI en un proceso. |
 
 Valores únicos adicionales: (id_usuario_propietario, dni) WHERE ((estado)::text = 'ACTIVO'::text).
+
+#### caja_cifrada
+
+Cajas con llave compartida (M7): secreto cifrado en el navegador del propietario; el servidor no tiene la llave.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_caja | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
+| titulo | VARCHAR(100) | — | NOT NULL | Título. |
+| contenido | TEXT | — | NOT NULL | Texto completo. |
+| iv | VARCHAR(32) | — | NOT NULL | Vector de inicio de AES-GCM (base64). |
+| minimo_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes necesarias para abrir la caja (k). |
+| total_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes repartidas (N). |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+
 
 #### codigo_verificacion
 
@@ -382,6 +401,21 @@ Cada cambio de monto de un activo, con fecha, usuario e IP.
 | ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
 | monto_cifrado | TEXT | — | Puede ser vacío | Monto cifrado con AES-256. |
 
+#### mensaje_postumo
+
+Mensajes póstumos (M8): carta o audio del propietario, cifrados; se entregan al liberarse el legado.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_mensaje | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
+| id_beneficiario | INT | FK → beneficiario | Puede ser vacío | Referencia a beneficiario. |
+| tipo | VARCHAR(10) | — | NOT NULL; CHECK (((tipo)= ANY ((ARRAY['TEXTO', 'AUDIO'])[]))) | Tipo (FREE o PREMIUM en los planes). |
+| titulo | VARCHAR(100) | — | NOT NULL | Título. |
+| contenido_cifrado | TEXT | — | NOT NULL | Carta o audio cifrados con AES-256-GCM. |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+
+
 #### notificacion
 
 Mensajes enviados a propietarios o herederos durante un proceso.
@@ -452,6 +486,17 @@ Pagos de las suscripciones con Niubiz (ver el procedimiento 8.4).
 | numero_comprobante | INT | — | Puede ser vacío | Número correlativo del comprobante dentro de su serie. |
 | ruc_cliente | VARCHAR(11) | — | Puede ser vacío; obligatorio en facturas | RUC del cliente (solo en facturas). |
 | razon_social | VARCHAR(150) | — | Puede ser vacío; obligatorio en facturas | Razón social del cliente (solo en facturas). |
+
+#### parte_llave
+
+Huella SHA-256 de la parte de la llave que recibió cada heredero (la parte no se guarda).
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_caja | INT | PK, FK → caja_cifrada | NOT NULL | Referencia a caja_cifrada. |
+| id_beneficiario | INT | PK, FK → beneficiario | NOT NULL | Referencia a beneficiario. |
+| huella | VARCHAR(64) | — | NOT NULL | SHA-256 de la parte: permite reconocerla sin guardarla. |
+
 
 #### plan
 
@@ -2290,6 +2335,43 @@ Resultado esperado: La pantalla lista los procesos con su estado y permite ver e
 Verificación: Al cancelar un proceso aparece con estado `CANCELADO` y la acción queda en el historial.
 :::
 
+:::paso 7.5.4 Confirmar "sigo aquí" con un clic desde la alerta (mejora M10)
+Objetivo: Que el propietario que recibe la alerta de inactividad pueda decir que está bien con un clic, sin recordar su contraseña, para evitar falsas aperturas del proceso.
+Acción:
+1. Ejecutar `029_sigo_aqui_mensajes_llave.sql`, que agrega a `alerta_inactividad` las columnas `token_hash` y `fecha_token`.
+2. En `enviarAlerta`, generar un enlace aleatorio de 32 bytes, guardar solo su huella SHA-256 y escribir el enlace en el correo.
+3. Crear `confirmarSigoAqui` y la ruta pública `POST /api/sigo-aqui` (máximo 10 por minuto).
+4. Crear la página `/sigo-aqui`, que lee el enlace y confirma con el botón **Sí, sigo aquí**.
+Comando:
+```
+// backend/src/services/sigo-aqui.service.ts (fragmento): se marca y se resuelve en un solo paso
+UPDATE alerta_inactividad SET estado = 'RESUELTA', fecha_token = NOW()
+WHERE token_hash = $1 AND estado = 'ENVIADA' AND fecha_token IS NULL AND fecha_limite > NOW()
+RETURNING id_alerta, id_usuario
+-- y después: INSERT INTO actividad_usuario (id_usuario, tipo_evento, ip_origen) VALUES ($1, 'SIGO_AQUI', $2)
+```
+Explicación: El enlace sirve una sola vez y vence con el plazo de gracia; en la base solo queda su huella, como con los códigos de verificación. Registrar la actividad `SIGO_AQUI` reinicia el contador de inactividad igual que un inicio de sesión. Abrir el enlace no lo gasta: hace falta pulsar el botón, porque algunos servicios de correo abren los enlaces solos para revisarlos. La plantilla de correo convierte las direcciones en enlaces.
+Evidencia:
+![Página "¿Sigues ahí?" que se abre desde el correo de alerta](docs/capturas/mejora-10_sigo_aqui.png)
+![Confirmación después de pulsar el botón](docs/capturas/mejora-10_confirmado.png)
+resultado: Correo de alerta (modo consola) y respuestas reales del backend (29/11/2026, propietarios de prueba borrados al terminar)
+```resultado
+Asunto: LegadoSeguro: ¿sigues ahí? Confirma que estás bien
+Si estás bien, confírmalo con un clic (sin contraseña): http://localhost:4200/sigo-aqui?t=3b40f1…40e3
+El enlace sirve una sola vez y vence con el plazo. No lo compartas.
+
+> POST /api/sigo-aqui  { token: "abc" }                 400 {"mensaje":"El enlace no es válido"}
+> POST /api/sigo-aqui  (enlace que no existe)           404 {"mensaje":"El enlace no es válido"}
+> POST /api/sigo-aqui  (enlace vencido)                 410 {"mensaje":"El enlace venció. Inicia sesión en LegadoSeguro para confirmar que estás bien"}
+> POST /api/sigo-aqui  (enlace válido)                  200 {"mensaje":"Gracias, Prueba. Confirmamos que estás bien y reiniciamos tu contador de inactividad."}
+> POST /api/sigo-aqui  (el mismo enlace otra vez)       409 {"mensaje":"Este enlace ya se usó: tu contador ya está al día"}
+```
+Resultado esperado: La alerta queda RESUELTA, `actividad_usuario` tiene un evento `SIGO_AQUI` y la auditoría registra `SIGO_AQUI`.
+Error frecuente: La página dice "El enlace venció".
+Solución: Pasó el plazo de gracia; iniciar sesión normalmente, que también reinicia el contador.
+Verificación: Después de pulsar el botón, `SELECT estado, fecha_token FROM alerta_inactividad` muestra RESUELTA y la fecha de uso.
+:::
+
 ### 7.6 Módulo: Registro de usuarios con código por correo
 
 **Objetivo del módulo:** que cualquier persona cree su cuenta de propietario con su DNI, y que el correo quede comprobado con un código de 6 dígitos. **Requerimiento que atiende:** RF-01 y RNF-01. **Archivos creados:** `services/verificacion.service.ts`, `services/correo.service.ts`, `services/reniec.service.ts`, `controllers/auth.controller.ts` y `routes/auth.routes.ts` en el backend; `pages/registro` en el frontend.
@@ -2618,6 +2700,27 @@ CREATE src/app/components/modal/modal.html (21 bytes)
 ![Formulario de nuevo heredero con la casilla de verificación](docs/capturas/17b-heredero-formulario.png)
 Resultado esperado: Se puede designar un heredero con o sin verificar y ambas tarjetas se muestran con su estado.
 Verificación: Un heredero designado sin marcar la casilla aparece como "Pendiente de validar".
+:::
+
+:::paso 7.8.4 Imprimir la tarjeta de emergencia con QR (mejora M11)
+Objetivo: Que el propietario deje junto a sus papeles una hoja que le diga a su familia qué hacer, con un QR al portal del heredero.
+Acción: Crear `datosTarjeta` en `perfil.service.ts` y la ruta `GET /api/perfil/tarjeta` (con sesión); crear la pantalla `/tarjeta`, con el botón **Tarjeta de emergencia** en Mis Herederos, y las reglas de impresión que ocultan el menú y los botones flotantes.
+Comando:
+```
+// backend/src/services/perfil.service.ts (fragmento)
+const portal = `${FRONTEND_URL}/portal`;
+return { titular, herederos: h.rows, portal, qr: await QRCode.toDataURL(portal, { width: 240, margin: 1 }) };
+
+/* frontend/src/styles.css: al imprimir solo sale la hoja */
+@media print { app-sidebar, app-asistente, app-accesibilidad, .saltar { display: none !important; } }
+```
+Explicación: La hoja lleva el nombre del titular, los pasos para el heredero (entrar al portal, pedir el código, reportar el fallecimiento, reunir documentos) y el nombre y parentesco de sus herederos. No contiene contraseñas, montos ni números de cuenta: por sí sola no da acceso a nada. El QR se genera en el backend con la misma librería que el de los comprobantes; con **Imprimir o guardar en PDF** se usa el diálogo de impresión del navegador.
+Evidencia:
+![Tarjeta de emergencia lista para imprimir](docs/capturas/mejora-11_tarjeta.png)
+Resultado esperado: La hoja muestra el QR y, al imprimirla, sale sola, sin el menú.
+Error frecuente: Al escanear el QR desde el celular no abre la página.
+Solución: En local el QR apunta a `http://localhost:4200/portal`, que solo existe en la computadora; después del despliegue apuntará a la dirección pública (variable `FRONTEND_URL`).
+Verificación: `GET /api/perfil/tarjeta` sin sesión responde 401; con sesión devuelve el titular, los herederos y una imagen `data:image/png;base64,…`.
 :::
 
 ### 7.9 Módulo: Activos completos (cifrado, bancos, montos y tarjetas)
@@ -3577,6 +3680,87 @@ Solución: El código solo se envía a un correo registrado como validador activ
 Verificación: Con el token de un propietario, `GET /api/validador/solicitudes` responde 401 ("Esta sesión no es de un validador"); con el de un validador, `GET /api/reglas` responde 401.
 :::
 
+### 7.20 Módulo: Mensajes y llave compartida
+
+**Objetivo del módulo:** que el propietario deje algo más que activos: un mensaje personal (M8) y un secreto que solo sus herederos juntos pueden abrir (M7). **Requerimiento que atiende:** RF-15. **Archivos creados:** `supabase/migrations/029_sigo_aqui_mensajes_llave.sql`; `services/mensaje.service.ts`, `services/caja.service.ts`, `controllers/legado-personal.controller.ts` y `routes/legado-personal.routes.ts` en el backend; `core/llave.ts`, `services/legado.service.ts`, `models/legado.model.ts` y la pantalla `pages/legado-personal` (ruta `/mensajes`, opción **Mensajes y llave** del menú) en el frontend.
+
+:::paso 7.20.1 Dejar un mensaje póstumo (carta o audio) (mejora M8)
+Objetivo: Que el propietario escriba una carta o grabe un audio para todos sus herederos o para uno, y que lo reciban solo cuando se libere el legado.
+Acción:
+1. Ejecutar `029_sigo_aqui_mensajes_llave.sql`, que crea `mensaje_postumo`.
+2. Crear `crearMensaje`, `listarMensajes`, `verMensaje` y `eliminarMensaje` con las rutas `/api/legado/mensajes` (con sesión).
+3. En la pantalla, grabar el audio con la MediaRecorder API (Mozilla Developer Network, 2026a): Opus a 32 kbps y un máximo de 90 segundos, que se envía como data URL.
+4. En `solicitudesDelHeredero`, agregar los mensajes cuando el proceso está LIBERADO y el heredero confirmó su participación.
+Comando:
+```
+// frontend/src/app/pages/legado-personal/legado-personal.ts (fragmento)
+const flujo = await navigator.mediaDevices.getUserMedia({ audio: true });
+const grabadora = new MediaRecorder(flujo, { mimeType: 'audio/webm;codecs=opus', audioBitsPerSecond: 32000 });
+
+// backend/src/services/mensaje.service.ts (fragmento)
+INSERT INTO mensaje_postumo (id_usuario, id_beneficiario, tipo, titulo, contenido_cifrado) VALUES ($1, $2, $3, $4, $5)
+-- contenido_cifrado = cifrar(contenido): AES-256-GCM, igual que los demás datos sensibles (procedimiento 7.9.2)
+```
+Explicación: El mensaje se guarda cifrado; el propietario puede releerlo o escucharlo y eliminarlo. Hasta 10 mensajes; la carta tiene de 10 a 5000 caracteres y el audio debe ser `audio/webm`, `ogg`, `mp4` o `mpeg`. Si el mensaje es para un heredero, solo lo recibe él; si es para todos, lo recibe cada heredero que confirmó su participación. Antes de la liberación nadie más lo ve.
+Evidencia:
+![Pantalla Mensajes y llave con una carta y un audio guardados](docs/capturas/mejora-8_mensajes.png)
+resultado: Respuestas reales del backend (29/11/2026, datos de prueba borrados al terminar)
+```resultado
+> POST /api/legado/mensajes  (título "ab")                              400 {"mensaje":"Escribe un título (entre 3 y 100 caracteres)"}
+> POST /api/legado/mensajes  (audio "data:text/html;base64,...")       400 {"mensaje":"El audio no es válido o es demasiado largo (máximo un minuto y medio)"}
+> POST /api/legado/mensajes  (para el heredero de otro propietario)    400 {"mensaje":"Ese heredero no es tuyo"}
+> POST /api/legado/mensajes  (carta para todos)                        201 {"mensaje":"Mensaje guardado y cifrado"}
+en la base: contenido_cifrado = "enc:lmgd292TNeDwo8AF..." (no se lee la carta)
+```
+Resultado esperado: El heredero que confirmó ve la carta (o escucha el audio) junto con sus activos cuando el legado se libera; el que no confirmó no recibe nada.
+Error frecuente: Al pulsar **Grabar audio** aparece "No se pudo usar el micrófono".
+Solución: Dar permiso al micrófono en el navegador (el ícono junto a la dirección); en producción hace falta HTTPS.
+Verificación: Antes de la liberación `GET /api/portal/solicitudes` devuelve `mensajes: []`; después, la carta descifrada.
+:::
+
+:::paso 7.20.2 Guardar un secreto con la llave repartida entre los herederos (mejora M7)
+Objetivo: Que el propietario guarde un secreto (por ejemplo, la clave maestra de su gestor de contraseñas) que ni LegadoSeguro pueda leer, y que solo se abra cuando k de sus N herederos junten sus partes de la llave.
+Acción:
+1. Ejecutar `029_sigo_aqui_mensajes_llave.sql`, que crea `caja_cifrada` y `parte_llave`.
+2. En la carpeta `frontend`, instalar la librería auditada de Shamir (Privy, 2026).
+3. Crear `core/llave.ts` con `cerrarCaja` y `abrirCaja`: la Web Crypto API (Mozilla Developer Network, 2026b) para AES-GCM y SHA-256, y la librería de Privy (2026) para repartir la llave con Shamir.
+4. Crear `crearCaja`, `listarCajas` y `eliminarCaja` con las rutas `/api/legado/cajas` (el servidor recibe el contenido ya cifrado y solo las huellas de las partes).
+5. En el portal del heredero, con el legado liberado, mostrar la caja con k casillas para escribir las partes y el botón **Abrir la caja**.
+Comando:
+```
+# Terminal, dentro de la carpeta frontend
+npm install shamir-secret-sharing@0.0.4 --save-exact
+
+// frontend/src/app/core/llave.ts (fragmento de cerrarCaja)
+const llave = await crypto.subtle.generateKey({ name: 'AES-GCM', length: 256 }, true, ['encrypt']);
+const iv = crypto.getRandomValues(new Uint8Array(12));
+const cifrado = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, llave, new TextEncoder().encode(secreto));
+const bruta = new Uint8Array(await crypto.subtle.exportKey('raw', llave));
+const partes = await split(bruta, total, minimo);   // Shamir: k de N
+bruta.fill(0);                                        // la llave completa no se guarda en ningún lado
+```
+Explicación: Es el esquema de Shamir (1979) aplicado a la regla "k de N confirmaciones" que ya existía. En el navegador del propietario se crea una llave AES-256 al azar, se cifra el secreto con AES-GCM y la llave se parte en N pedazos, de modo que cualquier grupo de k los reconstruye y uno de k-1 no revela nada. Se usa una librería con auditorías independientes (Cure53 y Zellic) y se reparte la llave, no el texto, como ella recomienda. Al servidor solo llegan el texto cifrado, el vector de inicio y la huella SHA-256 de cada parte; las partes se muestran **una sola vez** para imprimirlas y entregarlas (formato `LS1-xxxxxx-…`). Al abrir, el navegador del heredero comprueba cada parte con su huella (avisa cuál está mal escrita), descarta las repetidas, reconstruye la llave y descifra; AES-GCM detecta cualquier alteración. Riesgo declarado: si se pierden más de N-k partes, el secreto no se puede recuperar. Es un prototipo: falta, por ejemplo, entregar cada parte por un canal seguro distinto del papel.
+Evidencia:
+![Formulario de la caja: título, secreto, herederos y partes necesarias](docs/capturas/mejora-7_formulario.png)
+![Partes de la llave generadas en el navegador (se muestran una sola vez)](docs/capturas/mejora-7_partes.png)
+![El heredero escribe las partes en su portal](docs/capturas/mejora-7_abrir.png)
+![La caja abierta en el navegador del heredero, con el mensaje póstumo](docs/capturas/mejora-7_abierta.png)
+resultado: Recorrido real en Chrome (29/11/2026, propietario y herederos de prueba borrados al terminar)
+```resultado
+partes generadas en el navegador: 2, formato LS1-c458d2-88a763-d86464-…
+en la base: caja 2 de 2, contenido cifrado y 2 huellas; ni el secreto ni las partes
+parte 2 mal escrita    -> "La parte 2 no corresponde a esta caja: revisa que esté bien escrita"
+la misma parte 2 veces -> "Faltan partes: se necesitan 2 distintas y hay 1"
+las dos partes         -> "Clave maestra del gestor: Ejemplo-2026-Prueba"
+> POST /api/legado/cajas  (una sola parte)                     400 {"mensaje":"Reparte la llave entre 2 y 10 herederos"}
+> POST /api/legado/cajas  (parte para el heredero de otro)     400 {"mensaje":"Todas las partes deben ser para herederos tuyos"}
+```
+Resultado esperado: Con k partes correctas la caja se abre en el navegador del heredero; con menos, o con una parte equivocada, no.
+Error frecuente: "La parte 1 no corresponde a esta caja".
+Solución: La parte se copió con un error o es de otra caja; copiarla de nuevo completa (los guiones y las mayúsculas no importan).
+Verificación: `SELECT contenido, ARRAY(SELECT huella FROM parte_llave p WHERE p.id_caja = c.id_caja) FROM caja_cifrada c` muestra solo base64 y huellas: con la base completa no se puede abrir la caja.
+:::
+
 ## 8. Integraciones externas
 
 Las integraciones son servicios de terceros que el sistema usa a través del backend. Las claves y tokens de cada uno viven solo en el archivo `.env`.
@@ -3940,6 +4124,17 @@ Tabla: Pruebas funcionales del backend
 | P-104 | Decisión del validador: rechazar sin motivo, aprobar, repetir | 400, 200 y 409 | 400, 200 y 409; el heredero ve los dos activos autorizados | Aprobado |
 | P-105 | Auditoría del recorrido | GUARDAR_VALIDADOR, REPORTAR_FALLECIMIENTO, APROBAR_REPORTE, RETIRAR_CONSENTIMIENTO y APROBAR_VALIDACION | Los cinco registros | Aprobado |
 | P-106 | Comprobante por correo tras un pago aprobado en el sandbox | Correo con el detalle y la boleta adjunta | Asunto "Tu boleta B001-00000001", adjunto Boleta_B001-00000001.pdf (modo consola) | Aprobado |
+| P-107 | Tarjeta de emergencia con y sin sesión | 200 con titular, herederos y QR; 401 | 200 (QR de 240 px, enlace al portal); 401 | Aprobado |
+| P-108 | Mensaje con título corto, carta corta, audio que no es audio y para el heredero de otro | 400 en los cuatro casos | 400, 400, 400 y 400 | Aprobado |
+| P-109 | Guardar una carta para todos y un audio para un heredero | 201 y 201; en la base, cifrados | 201 y 201; contenido "enc:…" | Aprobado |
+| P-110 | Un heredero pide los mensajes del propietario | 401 | 401 | Aprobado |
+| P-111 | Caja con 1 parte, mínimo 1, huella inválida, heredero repetido, heredero ajeno y vector inválido | 400 en los seis casos | 400 en los seis | Aprobado |
+| P-112 | Cerrar la caja en Chrome (2 de 2) | Dos partes LS1; el servidor guarda solo el cifrado y las huellas | Así quedó; ni el secreto ni las partes en la base | Aprobado |
+| P-113 | Mensajes y cajas antes de liberar y después, para quien confirmó y para quien no | Vacíos antes; después solo para quien confirmó (y el audio solo para su destinatario) | Así fue | Aprobado |
+| P-114 | Abrir la caja en el portal con una parte mal escrita, una repetida y las dos correctas | Aviso de la parte 2; faltan partes; se abre y muestra el secreto | Así fue | Aprobado |
+| P-115 | "Sigo aquí" con enlace inválido, inexistente, vencido, válido y repetido | 400, 404, 410, 200 y 409 | 400, 404, 410, 200 y 409 | Aprobado |
+| P-116 | Abrir el enlace sin pulsar el botón; después de pulsarlo | No se gasta; luego alerta RESUELTA y actividad SIGO_AQUI | Así fue | Aprobado |
+| P-117 | Correo de alerta del monitoreo | Incluye el enlace de un solo uso | Incluye /sigo-aqui?t=… (modo consola) | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -4127,14 +4322,22 @@ Esta sección explica, con instrucciones sencillas y capturas, las operaciones p
 2. Escribe el correo con el que te designaron y pide tu código.
 3. Escribe el código de 6 dígitos.
 4. Marca cada documento cuando ya lo tengas.
+5. Si falleció quien te designó, usa **Reportar fallecimiento** con la fecha y el número del acta de defunción; el administrador lo revisa.
+6. Cuando se libere el legado verás tus activos, los mensajes que te dejaron y, si hay una caja cifrada, las casillas para escribir las partes de la llave que reunieron entre los herederos.
 
 ![Ingreso al portal del heredero](docs/capturas/21-portal-ingreso.png)
 
 ![Checklist del heredero](docs/capturas/22-portal-checklist.png)
 
-### 14.7 Cómo cerrar sesión
+### 14.7 Mensajes, llave compartida y tarjeta de emergencia
 
-Pulsa **Cerrar sesión** abajo a la izquierda, bajo tu nombre. Tu nombre abre tu **perfil**, donde puedes cambiar tus datos y tu contraseña.
+- **Mensajes y llave** (menú): escribe una carta o graba un audio para tus herederos, y guarda un secreto cuya llave se reparte entre ellos. Imprime las partes y entrégaselas: no se vuelven a mostrar.
+- **Tarjeta de emergencia** (en Mis Herederos): imprime la hoja con los pasos y el QR al portal, y guárdala con tus papeles.
+- **¿Sigues ahí?**: si recibes la alerta de inactividad, confirma con el botón del correo que estás bien, sin tu contraseña.
+
+### 14.8 Cómo cerrar sesión
+
+Pulsa **Cerrar sesión** abajo a la izquierda, bajo tu nombre (en tablet y celular, arriba a la derecha). Tu nombre abre tu **perfil**, donde puedes cambiar tus datos y tu contraseña.
 
 ![Mi perfil](docs/capturas/28-perfil.png)
 
@@ -4241,7 +4444,11 @@ ref: GitHub. (2026). *GitHub Docs*. https://docs.github.com/
 ref: Google. (2026). *MediaPipe Face Detector guide*. https://ai.google.dev/edge/mediapipe/solutions/vision/face_detector
 ref: Microsoft. (2026a). *Visual Studio Code documentation*. https://code.visualstudio.com/docs
 ref: Microsoft. (2026b). *TypeScript documentation*. https://www.typescriptlang.org/docs/
+ref: Mozilla Developer Network. (2026a). *MediaRecorder API*. https://developer.mozilla.org/en-US/docs/Web/API/MediaRecorder_API
+ref: Mozilla Developer Network. (2026b). *Web Crypto API*. https://developer.mozilla.org/en-US/docs/Web/API/Web_Crypto_API
 ref: Nodemailer. (2026). *Nodemailer documentation*. https://nodemailer.com/
 ref: OpenJS Foundation. (2026). *Node.js documentation*. https://nodejs.org/docs/latest/api/
+ref: Privy. (2026). *shamir-secret-sharing* (versión 0.0.4) [Software]. GitHub. https://github.com/privy-io/shamir-secret-sharing
+ref: Shamir, A. (1979). How to share a secret. *Communications of the ACM, 22*(11), 612-613. https://doi.org/10.1145/359168.359176
 ref: Supabase. (2026). *Supabase documentation*. https://supabase.com/docs
 ref: Vercel. (2026). *Vercel documentation*. https://vercel.com/docs

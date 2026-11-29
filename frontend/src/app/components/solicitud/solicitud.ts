@@ -3,6 +3,8 @@ import { FormsModule } from '@angular/forms';
 import { PortalService } from '../../services/portal.service';
 import { RostroService } from '../../services/rostro.service';
 import { Solicitud as DatosSolicitud } from '../../models/documento.model';
+import { CajaEntregada } from '../../models/legado.model';
+import { abrirCaja } from '../../core/llave';
 import { Modal } from '../modal/modal';
 
 // Solicitud de liberación que ve el heredero (Figma 06): tres verificaciones y la decisión final.
@@ -161,6 +163,36 @@ export class Solicitud {
       },
       error: err => this.errorObjecion.set(err.error?.mensaje ?? 'No se pudo registrar la objeción')
     });
+  }
+
+  // ---- Cajas con llave compartida (M7) ----
+  abiertas = signal<Record<number, string>>({});
+  errorCaja = signal<Record<number, string>>({});
+  private partes: Record<number, string[]> = {};
+
+  indices(n: number): number[] {
+    return Array.from({ length: n }, (_, i) => i);
+  }
+
+  codigos(idCaja: number): string[] {
+    return this.partes[idCaja] ?? [];
+  }
+
+  escribirParte(idCaja: number, i: number, valor: string): void {
+    const lista = [...this.codigos(idCaja)];
+    lista[i] = valor;
+    this.partes[idCaja] = lista;
+  }
+
+  // Reconstruye la llave con las partes y descifra en este navegador: el servidor nunca ve las partes
+  async abrir(c: CajaEntregada): Promise<void> {
+    this.errorCaja.update(e => ({ ...e, [c.id]: '' }));
+    try {
+      const texto = await abrirCaja(c.contenido, c.iv, this.codigos(c.id), c.huellas, c.minimo);
+      this.abiertas.update(a => ({ ...a, [c.id]: texto }));
+    } catch (e) {
+      this.errorCaja.update(x => ({ ...x, [c.id]: e instanceof Error ? e.message : 'No se pudo abrir la caja' }));
+    }
   }
 
   // ¿Queda algún activo financiero esperando al validador externo?
