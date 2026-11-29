@@ -181,6 +181,20 @@
   }
 
   @if (pestana() === 'Monitoreo') {
+  <div class="tarjeta demo">
+    <strong>Demostración: simular inactividad</strong>
+    <p class="nota-tipos">Envía ya la alerta "¿Sigues ahí?" al propietario elegido, por correo y como notificación a los dispositivos donde la activó, como si llevara los días de su regla sin entrar. No cambia fechas en la base. Después puedes usar "Adelantar plazo" y "Ejecutar monitoreo ahora" para mostrar cómo se abre el proceso.</p>
+    <div class="fila-demo">
+      <select class="form-select" [(ngModel)]="idDemo" aria-label="Propietario para la demostración">
+        <option [ngValue]="null">Elige un propietario</option>
+        @for (u of propietarios(); track u.id) { <option [ngValue]="u.id">{{ u.nombres }} {{ u.apellidos }} · {{ u.correo }}</option> }
+      </select>
+      <button type="button" class="btn btn-outline-primary" [disabled]="!idDemo || simulando()" (click)="simular()">
+        {{ simulando() ? 'Enviando...' : 'Simular inactividad (demo)' }}
+      </button>
+    </div>
+  </div>
+
   <div class="titulo-con-boton">
     <h2 class="subtitulo">Monitoreo de inactividad</h2>
     <button type="button" class="btn btn-primary btn-sm" [disabled]="ejecutando()" (click)="ejecutarMonitoreo()">
@@ -188,7 +202,7 @@
     </button>
   </div>
   <div class="tarjeta">
-    <p class="nota-tipos">El sistema revisa la inactividad solo cada hora. Con este botón se revisa al instante. Al cumplirse los días de inactividad de una regla se envía una <strong>alerta</strong> al propietario; si no entra en el plazo de gracia, se abre el proceso y se avisa a sus herederos.</p>
+    <p class="nota-tipos">El sistema revisa la inactividad cada hora en la computadora y una vez al día en el sitio publicado (8:00 a. m.). Con este botón se revisa al instante. Al cumplirse los días de inactividad de una regla se envía una <strong>alerta</strong> al propietario; si no entra en el plazo de gracia, se abre el proceso y se avisa a sus herederos.</p>
 
     @if (resumen(); as r) {
     <div class="resumen-monitoreo">

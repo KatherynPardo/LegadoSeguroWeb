@@ -88,6 +88,7 @@
 | RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
 | RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
 | RF-15 | El propietario deja mensajes póstumos (carta o audio) y secretos cifrados con llave compartida entre sus herederos; se entregan al liberarse el legado. |
+| RF-16 | El sistema se instala como aplicación (PWA) y envía notificaciones push de las alertas y avisos al propietario y al heredero que las activen. |
 
 ### Requerimientos no funcionales
 
@@ -159,7 +160,7 @@ Se genera automáticamente. Si cambia la base de datos, se ejecuta `npm run dicc
 
 <!-- DICCIONARIO:INICIO -->
 
-**Generado automáticamente desde la base de datos el 29/11/2026** · 38 tablas.
+**Generado automáticamente desde la base de datos el 29/11/2026** · 39 tablas.
 
 #### actividad_usuario
 
@@ -633,6 +634,20 @@ Plan que tiene o tuvo cada usuario.
 | fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de fin (vacío = sigue abierto). |
 | estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
+#### suscripcion_push
+
+Dispositivos que aceptaron las notificaciones push de la app instalable (M9), del propietario o de un heredero.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_suscripcion_push | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Referencia a usuario. |
+| correo_heredero | VARCHAR(150) | — | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Correo del heredero dueño del dispositivo (entra al portal con su correo). |
+| endpoint | TEXT | — | NOT NULL; UNIQUE | Dirección del servicio de push del navegador para ese dispositivo. |
+| p256dh | VARCHAR(200) | — | NOT NULL | Clave pública del navegador para cifrar la notificación. |
+| auth | VARCHAR(100) | — | NOT NULL | Secreto de autenticación del navegador para la notificación. |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+
 #### tipo_activo
 
 Tipos de activo digital y su sensibilidad (BAJA o FINANCIERA).
@@ -775,6 +790,7 @@ Cada fila es una llave foránea. La cardinalidad se lee de la tabla padre (1) a 
 | tipo_activo | requisito_tipo | id_tipo | 1 : N |
 | plan | suscripcion | id_plan | 1 : N |
 | usuario | suscripcion | id_usuario | 1 : N |
+| usuario | suscripcion_push | id_usuario | 1 : N |
 | usuario | token_recuperacion | id_usuario | 1 : N |
 | rol | usuario | id_rol | 1 : N |
 | proceso_liberacion | validacion_externa | id_proceso | 1 : N |

@@ -76,6 +76,7 @@ Tabla: Requerimientos funcionales
 | RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
 | RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
 | RF-15 | El propietario deja mensajes póstumos (carta o audio) y secretos cifrados con llave compartida entre sus herederos; se entregan al liberarse el legado. |
+| RF-16 | El sistema se instala como aplicación (PWA) y envía notificaciones push de las alertas y avisos al propietario y al heredero que las activen. |
 
 ### 1.7 Requerimientos no funcionales
 
@@ -615,6 +616,21 @@ Plan que tiene o tuvo cada usuario.
 | fecha_inicio | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de inicio. |
 | fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de fin (vacío = sigue abierto). |
 | estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+
+#### suscripcion_push
+
+Dispositivos que aceptaron las notificaciones push de la app instalable (M9), del propietario o de un heredero.
+
+| Campo | Tipo | PK/FK | Restricción | Descripción |
+|---|---|---|---|---|
+| id_suscripcion_push | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
+| id_usuario | INT | FK → usuario | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Referencia a usuario. |
+| correo_heredero | VARCHAR(150) | — | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Correo del heredero dueño del dispositivo (entra al portal con su correo). |
+| endpoint | TEXT | — | NOT NULL; UNIQUE | Dirección del servicio de push del navegador para ese dispositivo. |
+| p256dh | VARCHAR(200) | — | NOT NULL | Clave pública del navegador para cifrar la notificación. |
+| auth | VARCHAR(100) | — | NOT NULL | Secreto de autenticación del navegador para la notificación. |
+| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+
 
 #### tipo_activo
 
@@ -3761,6 +3777,75 @@ Solución: La parte se copió con un error o es de otra caja; copiarla de nuevo 
 Verificación: `SELECT contenido, ARRAY(SELECT huella FROM parte_llave p WHERE p.id_caja = c.id_caja) FROM caja_cifrada c` muestra solo base64 y huellas: con la base completa no se puede abrir la caja.
 :::
 
+### 7.21 Módulo: App instalable y notificaciones push
+
+**Objetivo del módulo:** que LegadoSeguro se instale en el celular o la computadora como una aplicación y avise al instante, aunque esté cerrada (mejora M9). **Requerimiento que atiende:** RF-16. **Archivos creados:** `supabase/migrations/030_notificaciones_push.sql`; `services/push.service.ts`, `controllers/push.controller.ts` y `routes/notificaciones.routes.ts` en el backend; `ngsw-config.json`, `public/manifest.webmanifest`, `public/icons/`, `services/avisos.service.ts` y el componente `components/avisos` en el frontend.
+
+:::paso 7.21.1 Convertir el sitio en una app instalable (PWA)
+Objetivo: Que el navegador ofrezca "Instalar LegadoSeguro" y la app abra a pantalla completa con su ícono, sin pasar por Play Store.
+Acción:
+1. En la carpeta `frontend`, instalar el service worker de Angular en la misma versión que el resto de Angular.
+2. Activarlo en `app.config.ts` con `provideServiceWorker` (solo en la versión compilada) y en `angular.json` con `"serviceWorker": "ngsw-config.json"`.
+3. Crear `ngsw-config.json` (qué archivos guarda la app; las respuestas de la API nunca se guardan), el manifiesto `public/manifest.webmanifest` y los íconos de 72 a 512 píxeles, más uno "maskable" que Android recorta en círculo; enlazar el manifiesto en `index.html`.
+Comando:
+```
+# Terminal, dentro de la carpeta frontend
+npm install @angular/service-worker@22.2.2 --save-exact
+
+// frontend/src/app/app.config.ts (fragmento)
+provideServiceWorker('ngsw-worker.js', { enabled: !isDevMode(), registrationStrategy: 'registerWhenStable:30000' })
+```
+Explicación: Una PWA (aplicación web progresiva) se instala desde el navegador: no hace falta Play Store, ni una cuenta de desarrollador, ni un APK. Si algún día se quiere publicar en la tienda, la misma PWA se puede empaquetar sin reescribirla. El asistente automático `ng add @angular/pwa` eligió una versión antigua e incompatible, por eso se configuró a mano. El service worker no corre con `ng serve`: se prueba con la versión compilada o en el sitio publicado (HTTPS).
+Evidencia:
+resultado: Versión compilada servida en localhost (29/11/2026)
+```resultado
+service worker activo: http://localhost:4320/ngsw-worker.js
+manifiesto: {"nombre":"LegadoSeguro","display":"standalone","iconos":9,"maskable":true,"inicio":"/"} | icono 512: 200
+```
+Resultado esperado: En Chrome (computadora o Android) aparece la opción de instalar; en iPhone, "Compartir → Agregar a inicio".
+Error frecuente: No aparece la opción de instalar.
+Solución: Solo aparece en HTTPS (el sitio publicado) o en localhost con la versión compilada, y no con `ng serve`; si ya está instalada, tampoco se vuelve a ofrecer.
+Verificación: En las herramientas del navegador (F12 → Application) se ven el manifiesto y el service worker activos.
+:::
+
+:::paso 7.21.2 Enviar notificaciones push y simular la inactividad en la demo
+Objetivo: Que las alertas y los avisos del proceso lleguen como notificación al dispositivo, y poder mostrarlo en vivo.
+Acción:
+1. Ejecutar `030_notificaciones_push.sql`, que crea `suscripcion_push` (un dispositivo por fila, del propietario o de un heredero).
+2. Instalar `web-push@3.6.7` en el backend (la 4.0 solo trae módulo ES, que Vercel no carga) y generar una vez las claves VAPID, que van en `backend/.env` y en Vercel.
+3. Crear `push.service.ts` (guardar y quitar dispositivos, enviar) y llamarlo desde `notificar()`, por donde ya pasan todos los avisos del proceso; la alerta de inactividad abre directamente "¿Sigues ahí?".
+4. Crear las rutas: `GET /api/notificaciones/clave` (pública), `POST` y `DELETE /api/notificaciones/suscripcion` y `POST /api/notificaciones/prueba` (propietario), `POST`, `DELETE` y `POST /prueba` en `/api/portal/notificaciones` (heredero), y `POST /api/admin/usuarios/:id/simular-inactividad` (administrador).
+5. En el frontend, la tarjeta **Notificaciones y app** (Dashboard y portal del heredero) con **Activar notificaciones**, **Enviar prueba**, **Desactivar** e **Instalar app**; y en Administración → Monitoreo, el recuadro **Simular inactividad (demo)**.
+Comando:
+```
+# Terminal, dentro de la carpeta backend: claves VAPID (una sola vez)
+node -e "console.log(require('web-push').generateVAPIDKeys())"
+
+// backend/src/services/notificacion.service.ts (fragmento): cada aviso sale por correo y por push
+if (destino.idUsuario) await enviarPush({ idUsuario: destino.idUsuario }, titulo, resumen, url ?? '/dashboard');
+else await enviarPush({ correoHeredero: destino.correo }, titulo, resumen, url ?? '/portal');
+```
+Explicación: El navegador crea una suscripción con la clave pública VAPID y el backend la guarda; para avisar, el backend firma el mensaje con la clave privada y lo entrega al servicio de push del navegador (Google, Apple o Mozilla), que lo hace llegar aunque la app esté cerrada. El formato del mensaje es el que entiende el service worker de Angular: al tocar la notificación se abre la pantalla indicada. Si un dispositivo ya no existe (se quitó el permiso o se desinstaló), el servicio de push lo rechaza y el sistema lo borra. El push complementa al correo: si falla, el correo ya salió. Para la demo, **Simular inactividad** envía al instante la alerta "¿Sigues ahí?" (correo y notificación) como si el propietario llevara los días de su regla sin entrar, sin cambiar fechas en la base; con **Adelantar plazo** y **Ejecutar monitoreo ahora** se muestra cómo se abre el proceso y se avisa a los herederos. En iPhone, las notificaciones solo funcionan con la app agregada a la pantalla de inicio (iOS 16.4 o superior).
+Evidencia:
+![Recuadro de Administración para simular la inactividad en la demostración](docs/capturas/m9_demo_simular.png)
+![Dashboard con la tarjeta Notificaciones y app](docs/capturas/30-dashboard.png)
+resultado: Pruebas del 29/11/2026 (propietario y heredero de prueba borrados al terminar)
+```resultado
+GET  /api/notificaciones/clave                         200 (clave pública de 87 caracteres)
+POST /api/notificaciones/suscripcion  (sin sesión)    401
+POST /api/notificaciones/suscripcion  (inválida)      400 {"mensaje":"La suscripción del navegador no es válida"}
+POST /api/notificaciones/suscripcion                  201 {"mensaje":"Notificaciones activadas en este dispositivo","dispositivos":1}
+POST /api/admin/usuarios/:id/simular-inactividad     200 {"mensaje":"Alerta enviada por correo y como notificación a los dispositivos del usuario"}
+     otra vez, con la alerta pendiente                409
+dispositivo inexistente: el servicio de push lo rechazó y se borró solo
+envío a un Chrome real suscrito con la clave VAPID: el servicio de push de Google respondió 201
+```
+Resultado esperado: Con las notificaciones activadas en el celular, al pulsar **Simular inactividad** llega "¿Sigues ahí? Confirma que estás bien"; al tocarla se abre la página para confirmar.
+Error frecuente: El botón **Activar notificaciones** no aparece y la tarjeta dice que funcionan en la app publicada.
+Solución: Se está usando `ng serve`, donde no corre el service worker; probar en el sitio publicado. Si el navegador bloqueó las notificaciones, habilitarlas en el candado junto a la dirección.
+Verificación: `SELECT COUNT(*) FROM suscripcion_push` aumenta al activar y disminuye al desactivar; la auditoría registra `SIMULAR_INACTIVIDAD`.
+:::
+
 ## 8. Integraciones externas
 
 Las integraciones son servicios de terceros que el sistema usa a través del backend. Las claves y tokens de cada uno viven solo en el archivo `.env`.
@@ -4163,6 +4248,15 @@ Tabla: Pruebas funcionales del backend
 | P-115 | "Sigo aquí" con enlace inválido, inexistente, vencido, válido y repetido | 400, 404, 410, 200 y 409 | 400, 404, 410, 200 y 409 | Aprobado |
 | P-116 | Abrir el enlace sin pulsar el botón; después de pulsarlo | No se gasta; luego alerta RESUELTA y actividad SIGO_AQUI | Así fue | Aprobado |
 | P-117 | Correo de alerta del monitoreo | Incluye el enlace de un solo uso | Incluye /sigo-aqui?t=… (modo consola) | Aprobado |
+| P-118 | Pedir la clave pública VAPID | 200 con la clave | 200, 87 caracteres | Aprobado |
+| P-119 | Suscribirse sin sesión y con una suscripción inválida | 401 y 400 | 401 y 400 | Aprobado |
+| P-120 | Suscribir el mismo dispositivo dos veces | 201 y un solo registro | 201; 1 dispositivo | Aprobado |
+| P-121 | Suscribir el dispositivo de un heredero; un heredero usa la ruta del propietario | 201; 401 | 201; 401 | Aprobado |
+| P-122 | Simular inactividad sin regla, como propietario y como administrador | 409, 403 y 200 con la alerta ENVIADA y su enlace | 409, 403 y 200 | Aprobado |
+| P-123 | Simular otra vez con la alerta pendiente | 409 | 409 | Aprobado |
+| P-124 | Dispositivo que ya no existe | El servicio de push lo rechaza y se borra solo | Se borró (0 quedan) | Aprobado |
+| P-125 | Enviar un push a un Chrome real suscrito con la clave VAPID | El servicio de push lo acepta | 201 de Google | Aprobado |
+| P-126 | Versión compilada: service worker y manifiesto | ngsw-worker.js activo; manifiesto instalable con ícono maskable | Así fue | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -4450,7 +4544,8 @@ Esta sección explica, con instrucciones sencillas y capturas, las operaciones p
 
 - **Mensajes y llave** (menú): escribe una carta o graba un audio para tus herederos, y guarda un secreto cuya llave se reparte entre ellos. Imprime las partes y entrégaselas: no se vuelven a mostrar.
 - **Tarjeta de emergencia** (en Mis Herederos): imprime la hoja con los pasos y el QR al portal, y guárdala con tus papeles.
-- **¿Sigues ahí?**: si recibes la alerta de inactividad, confirma con el botón del correo que estás bien, sin tu contraseña.
+- **¿Sigues ahí?**: si recibes la alerta de inactividad, confirma con el botón del correo (o tocando la notificación) que estás bien, sin tu contraseña.
+- **Instalar la app y activar notificaciones**: en el Dashboard (o en tu espacio de heredero), pulsa **Activar notificaciones** y acepta el permiso; con **Instalar app** queda como aplicación en tu celular. En iPhone, primero "Compartir → Agregar a inicio".
 
 ### 14.8 Cómo cerrar sesión
 

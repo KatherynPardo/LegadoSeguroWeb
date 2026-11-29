@@ -34,6 +34,11 @@ export class AdminService {
         return this.http.post<{ mensaje: string }>(`${this.apiUrl}/alertas/${id}/adelantar`, {});
     }
 
+    // Solo para la demostración: envía ya la alerta de inactividad (correo y notificación push)
+    simularInactividad(idUsuario: number): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/usuarios/${idUsuario}/simular-inactividad`, {});
+    }
+
     cambiarEstado(id: number, estado: 'ACTIVO' | 'INACTIVO'): Observable<{ mensaje: string }> {
         return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/usuarios/${id}/estado`, { estado });
     }

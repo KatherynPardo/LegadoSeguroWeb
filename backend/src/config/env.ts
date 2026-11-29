@@ -62,6 +62,11 @@ export const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:4200';
 export const CRON_SECRET = process.env.CRON_SECRET;
 export const DB_POOL_MAX = Number(process.env.DB_POOL_MAX) || 10;
 
+// Notificaciones push de la app instalable (M9): claves VAPID (se generan una vez con web-push)
+export const VAPID_PUBLIC_KEY = process.env.VAPID_PUBLIC_KEY;
+export const VAPID_PRIVATE_KEY = process.env.VAPID_PRIVATE_KEY;
+export const VAPID_SUBJECT = process.env.VAPID_SUBJECT || 'mailto:legadoseguroweb@gmail.com';
+
 // Envío de correos (códigos de verificación). Si falta SMTP_HOST, el código se muestra en la consola.
 export const SMTP_HOST = process.env.SMTP_HOST;
 export const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;

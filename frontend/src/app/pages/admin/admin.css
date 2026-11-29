@@ -140,3 +140,8 @@
 .texto-largo {
   white-space: pre-line;
 }
+
+/* Demostración: simular inactividad */
+.demo { margin-top: 20px; border-style: dashed; }
+.fila-demo { display: flex; flex-wrap: wrap; gap: 10px; }
+.fila-demo select { flex: 1 1 280px; max-width: 520px; }

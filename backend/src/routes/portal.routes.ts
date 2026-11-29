@@ -4,6 +4,7 @@ import {
   verSolicitudes, paso2Dni, paso3Selfie, quitarFoto, confirmar, objetar
 } from '../controllers/portal.controller';
 import { reportar } from '../controllers/fallecimiento.controller';
+import { desuscribirHeredero, probarHeredero, suscribirHeredero } from '../controllers/push.controller';
 import { verificarHeredero } from '../middlewares/portal.middleware';
 import { limitarPorMinuto } from '../middlewares/limite.middleware';
 
@@ -28,5 +29,10 @@ router.post('/solicitudes/:idProceso/:idBeneficiario/objecion', verificarHereder
 
 // Reporte de fallecimiento del titular (lo revisa el administrador)
 router.post('/fallecimiento/:idBeneficiario', verificarHeredero, limitarPorMinuto(5), reportar); // POST /api/portal/fallecimiento/:idBeneficiario
+
+// Notificaciones push del heredero (app instalable)
+router.post('/notificaciones', verificarHeredero, suscribirHeredero);                          // POST /api/portal/notificaciones
+router.delete('/notificaciones', verificarHeredero, desuscribirHeredero);
+router.post('/notificaciones/prueba', verificarHeredero, limitarPorMinuto(3), probarHeredero);
 
 export default router;

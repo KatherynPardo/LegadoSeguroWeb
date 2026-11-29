@@ -1,0 +1,27 @@
+<section class="avisos" aria-labelledby="titulo-avisos">
+  <div class="texto">
+    <strong id="titulo-avisos">🔔 Notificaciones y app</strong>
+    @if (!avisos.soportado) {
+    <span>Las notificaciones funcionan en la app publicada (o instalada) desde un navegador compatible.</span>
+    } @else if (activas()) {
+    <span>Este dispositivo recibe los avisos{{ quien() === 'propietario' ? ' de inactividad y de tu legado' : ' de tus solicitudes' }}, aunque la app esté cerrada.</span>
+    } @else {
+    <span>Recibe los avisos{{ quien() === 'propietario' ? ' de inactividad ("¿Sigues ahí?") y de tu legado' : ' cuando se abra o se libere un legado' }} en este dispositivo, además del correo.</span>
+    }
+    @if (mensaje()) { <span class="ok">{{ mensaje() }}</span> }
+    @if (error()) { <span class="mal">{{ error() }}</span> }
+  </div>
+  <div class="botones">
+    @if (avisos.puedeInstalar() && !avisos.instalada()) {
+    <button type="button" class="sec" (click)="instalar()">Instalar app</button>
+    }
+    @if (avisos.soportado) {
+    @if (activas()) {
+    <button type="button" class="sec" [disabled]="ocupado()" (click)="probar()">Enviar prueba</button>
+    <button type="button" class="sec" [disabled]="ocupado()" (click)="desactivar()">Desactivar</button>
+    } @else {
+    <button type="button" class="pri" [disabled]="ocupado()" (click)="activar()">{{ ocupado() ? 'Activando...' : 'Activar notificaciones' }}</button>
+    }
+    }
+  </div>
+</section>

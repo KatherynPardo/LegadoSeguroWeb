@@ -93,7 +93,8 @@ async function enviarAlerta(c: Inactivo): Promise<void> {
     `Hola ${c.nombres}, llevas ${dias} días sin entrar a LegadoSeguro y tu regla pide actuar a los ${c.dias_inactividad}. ` +
       `Tienes hasta el ${limite} (${c.dias_gracia} días) para iniciar sesión. Si no entras, avisaremos a tus herederos y comenzará el proceso de liberación.\n\n` +
       `Si estás bien, confírmalo con un clic (sin contraseña): ${FRONTEND_URL}/sigo-aqui?t=${token}\n` +
-      'El enlace sirve una sola vez y vence con el plazo. No lo compartas.'
+      'El enlace sirve una sola vez y vence con el plazo. No lo compartas.',
+    `/sigo-aqui?t=${token}` // la notificación push abre directo "¿Sigues ahí?"
   );
 
   await pool.query(
@@ -101,6 +102,26 @@ async function enviarAlerta(c: Inactivo): Promise<void> {
      VALUES ($1, 'ALERTA_INACTIVIDAD', 'usuario', $1, $2)`,
     [c.id_usuario, `Alerta por ${dias} días sin actividad; plazo hasta el ${limite}`]
   );
+}
+
+// Solo para la demostración: envía ya la alerta de inactividad (correo y notificación) como si el propietario
+// llevara los días de su regla sin entrar. No cambia fechas en la base: solo crea la alerta, como el monitoreo.
+// Después, "Adelantar plazo" y "Ejecutar monitoreo" muestran cómo se abre el proceso.
+export async function simularInactividad(idUsuario: number): Promise<string | null> {
+  const r = await pool.query<Inactivo>(
+    `SELECT r.id_regla, r.id_usuario, r.dias_inactividad, r.dias_gracia, u.nombres, u.correo,
+            NOW() - make_interval(days => r.dias_inactividad) AS ultima_actividad
+     FROM regla_liberacion r JOIN usuario u ON u.id_usuario = r.id_usuario
+     WHERE r.id_usuario = $1 AND r.estado = 'ACTIVA' AND u.estado = 'ACTIVO'`,
+    [idUsuario]
+  );
+  if (r.rows.length === 0) return 'El usuario no tiene una regla de liberación activa';
+  const abierto = await pool.query("SELECT 1 FROM proceso_liberacion WHERE id_usuario_propietario = $1 AND fecha_fin IS NULL AND estado <> 'CANCELADO'", [idUsuario]);
+  if (abierto.rows.length > 0) return 'El usuario ya tiene un proceso de liberación en curso';
+  const pendiente = await pool.query("SELECT 1 FROM alerta_inactividad WHERE id_usuario = $1 AND estado = 'ENVIADA'", [idUsuario]);
+  if (pendiente.rows.length > 0) return 'El usuario ya tiene una alerta pendiente: usa "Adelantar plazo" o espera a que confirme';
+  await enviarAlerta(r.rows[0]);
+  return null;
 }
 
 async function iniciarProceso(c: Inactivo): Promise<void> {

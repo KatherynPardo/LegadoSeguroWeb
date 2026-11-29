@@ -33,18 +33,19 @@ Esta carpeta contiene **toda la información de la base de datos**: el esquema, 
 | `migrations/027_correlativo_sin_saltos.sql` | Crea `comprobante_serie`: correlativos de boleta y factura sin saltos |
 | `migrations/028_reporte_fallecimiento.sql` | Fecha de fallecimiento y observación en `reporte_fallecimiento`, un solo reporte pendiente por heredero y RLS en las tablas del validador |
 | `migrations/029_sigo_aqui_mensajes_llave.sql` | Enlace de "sigo aquí" en `alerta_inactividad`; crea `mensaje_postumo`, `caja_cifrada` y `parte_llave` (mejoras M10, M8 y M7) |
+| `migrations/030_notificaciones_push.sql` | Crea `suscripcion_push`: dispositivos que aceptaron las notificaciones de la app instalable (mejora M9) |
 
 ## Cómo ejecutarlas
 
 1. Entra a tu proyecto en [supabase.com](https://supabase.com).
 2. Abre **SQL Editor** y pulsa **New query**.
 3. Pega el contenido de `001_esquema_inicial.sql` y pulsa **Run**.
-4. Repite con `002` a `029`, **en ese orden**: cada una depende de la anterior.
-5. En **Table Editor** debes ver 38 tablas: las 24 del modelo original más `entidad_financiera`, `historial_monto`, `codigo_verificacion`, `requisito_documental`, `documento_heredero`, `verificacion_beneficiario`, `requisito_tipo`, `detalle_tarjeta`, `alerta_inactividad`, `reclamo`, `comprobante_serie`, `mensaje_postumo`, `caja_cifrada` y `parte_llave`.
+4. Repite con `002` a `030`, **en ese orden**: cada una depende de la anterior.
+5. En **Table Editor** debes ver 39 tablas: las 24 del modelo original más `entidad_financiera`, `historial_monto`, `codigo_verificacion`, `requisito_documental`, `documento_heredero`, `verificacion_beneficiario`, `requisito_tipo`, `detalle_tarjeta`, `alerta_inactividad`, `reclamo`, `comprobante_serie`, `mensaje_postumo`, `caja_cifrada`, `parte_llave` y `suscripcion_push`.
 
 > Cada archivo se ejecuta **una sola vez**. Si lo corres de nuevo dará error de "ya existe".
 
-## Las tablas, por módulo (24 originales + 14 nuevas)
+## Las tablas, por módulo (24 originales + 15 nuevas)
 
 | Módulo | Tablas |
 |---|---|
@@ -55,6 +56,7 @@ Esta carpeta contiene **toda la información de la base de datos**: el esquema, 
 | Suscripciones y pagos | `plan`, `suscripcion`, `pago`, `comprobante_serie` *(027)* |
 | Atención al cliente | `reclamo` *(025)* |
 | Mensajes y llave compartida | `mensaje_postumo`, `caja_cifrada`, `parte_llave` *(029)* |
+| App instalable | `suscripcion_push` *(030)* |
 
 ## Seguridad
 

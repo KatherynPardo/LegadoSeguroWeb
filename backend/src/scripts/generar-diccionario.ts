@@ -40,6 +40,7 @@ const TABLAS: Record<string, string> = {
   mensaje_postumo: 'Mensajes póstumos (M8): carta o audio del propietario, cifrados; se entregan al liberarse el legado.',
   caja_cifrada: 'Cajas con llave compartida (M7): secreto cifrado en el navegador del propietario; el servidor no tiene la llave.',
   parte_llave: 'Huella SHA-256 de la parte de la llave que recibió cada heredero (la parte no se guarda).',
+  suscripcion_push: 'Dispositivos que aceptaron las notificaciones push de la app instalable (M9), del propietario o de un heredero.',
   orientacion_legal_generada: 'Qué guía legal se entregó por cada activo en un proceso.',
   notificacion: 'Mensajes enviados a propietarios o herederos durante un proceso.',
   plan: 'Planes de suscripción (Básico gratuito y Premium) y su límite de herederos.',
@@ -95,7 +96,9 @@ const CAMPOS: Record<string, string> = {
   fecha_token: 'Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar).', titulo: 'Título.',
   contenido_cifrado: 'Carta o audio cifrados con AES-256-GCM.', iv: 'Vector de inicio de AES-GCM (base64).',
   minimo_partes: 'Partes necesarias para abrir la caja (k).', total_partes: 'Partes repartidas (N).',
-  huella: 'SHA-256 de la parte: permite reconocerla sin guardarla.'
+  huella: 'SHA-256 de la parte: permite reconocerla sin guardarla.',
+  correo_heredero: 'Correo del heredero dueño del dispositivo (entra al portal con su correo).', endpoint: 'Dirección del servicio de push del navegador para ese dispositivo.',
+  p256dh: 'Clave pública del navegador para cifrar la notificación.', auth: 'Secreto de autenticación del navegador para la notificación.'
 };
 
 function formatearTipo(c: any): string {

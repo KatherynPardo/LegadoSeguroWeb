@@ -5,6 +5,7 @@ import {
 import { obtenerCatalogo, registrarRequisito, modificarRequisito } from '../controllers/documento.controller';
 import { descargarComprobanteAdmin, enviarRespuesta, marcarEnProceso, obtenerPagos, obtenerReclamos } from '../controllers/bandeja.controller';
 import { aprobar, obtenerReportes, rechazar } from '../controllers/fallecimiento.controller';
+import { simular } from '../controllers/push.controller';
 import { actualizarEstadoPlan, modificarPlan, obtenerPlanes, registrarPlan } from '../controllers/plan.controller';
 
 const router = Router();
@@ -14,6 +15,7 @@ router.patch('/usuarios/:id/estado', actualizarEstado); // PATCH /api/admin/usua
 router.get('/auditoria', obtenerAuditoria); // GET /api/admin/auditoria
 router.get('/alertas', obtenerAlertas);                     // GET /api/admin/alertas
 router.post('/monitoreo/ejecutar', ejecutarMonitoreoAhora); // POST /api/admin/monitoreo/ejecutar
+router.post('/usuarios/:id/simular-inactividad', simular); // demostración: envía ya la alerta (correo y push)
 router.post('/alertas/:id/adelantar', adelantarVencimiento); // POST /api/admin/alertas/:id/adelantar (solo pruebas)
 router.get('/requisitos', obtenerCatalogo);      // GET /api/admin/requisitos
 router.post('/requisitos', registrarRequisito);  // POST /api/admin/requisitos

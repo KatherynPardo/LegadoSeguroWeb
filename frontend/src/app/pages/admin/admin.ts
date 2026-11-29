@@ -30,6 +30,11 @@ export class Admin implements OnInit {
   ejecutando = signal(false);
   mensajeMonitoreo = signal('');
 
+  // Demostración: simular la inactividad de un propietario
+  idDemo: number | null = null;
+  simulando = signal(false);
+  propietarios = computed(() => this.usuarios().filter(u => u.rol === 'PROPIETARIO' && u.estado === 'ACTIVO'));
+
   // Catálogo de documentos que se les pide a los herederos
   requisitos = signal<Requisito[]>([]);
   tiposActivo = signal<TipoActivo[]>([]);
@@ -123,6 +128,25 @@ export class Admin implements OnInit {
       error: err => {
         this.ejecutando.set(false);
         this.error.set(err.error?.mensaje ?? 'No se pudo ejecutar el monitoreo');
+      }
+    });
+  }
+
+  simular(): void {
+    if (!this.idDemo) return;
+    this.error.set('');
+    this.mensajeMonitoreo.set('');
+    this.simulando.set(true);
+    this.adminService.simularInactividad(this.idDemo).subscribe({
+      next: r => {
+        this.simulando.set(false);
+        this.mensajeMonitoreo.set(r.mensaje);
+        this.cargarAlertas();
+        this.cargar();
+      },
+      error: err => {
+        this.simulando.set(false);
+        this.error.set(err.error?.mensaje ?? 'No se pudo simular la inactividad');
       }
     });
   }

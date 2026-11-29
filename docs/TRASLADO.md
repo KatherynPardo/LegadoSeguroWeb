@@ -108,18 +108,19 @@ El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin 
 - Remoto `origin` = el repositorio de GitHub. En el equipo original, `master` estaba **5 commits por delante** de `origin/master`, más cambios sin confirmar (selfie con consentimiento y eliminación, revisión de rostro, `TRUST_PROXY`, manual v7, herramientas). **Falta hacer `git push`.**
 - Si se lleva el proyecto en un zip (con la carpeta `.git`), el historial va incluido; el `.env` y `node_modules` no.
 
-## 8. Pendientes y mejoras (por prioridad)
+## 8. Pendientes y mejoras (al 29/11/2026)
 
-1. **Despliegue: hecho** el 29/11/2026. Sitio https://legadoseguro.vercel.app y API https://legadoseguro-api.vercel.app (proyectos legadoseguro y legadoseguro-api del equipo LEGADOSEGURO en Vercel; ver sección 12 del manual). Las variables del backend están en Vercel, no en el repositorio.
-2. **Rotar claves** al desplegar: la contraseña de aplicación de Gmail y la contraseña de la base de Supabase se compartieron en el chat; poner un `JWT_SECRET` y `ENCRYPTION_KEY` propios de producción (cambiar `ENCRYPTION_KEY` invalida los datos ya cifrados: hay que descifrar y volver a cifrar).
-3. **Algo novedoso pedido por el docente:** ya hay visión por computador (revisión de la selfie). Quedó propuesto además un **asistente virtual** de orientación legal apoyado en la tabla `guia_legal` (sin enviar datos personales) y/o una **sugerencia inteligente de días de inactividad** a partir de `actividad_usuario`. Sin decidir.
-4. Cobro del plan Premium con **Culqi** (hoy responde 409) y portal del **validador externo**.
-5. Permitir **retirar el consentimiento** de la selfie también después de confirmar; comparar la selfie con la foto del DNI y prueba de vida (requiere proveedor externo).
-6. Sugerir el dominio correcto si el correo del heredero está mal escrito; línea de recordatorio en los correos; herramienta del administrador para corregir correos.
-7. Pruebas automáticas (`npm test`): hoy las 67 pruebas del manual se corrieron a mano con `curl`.
-8. El bundle inicial de Angular pasa el presupuesto de 500 kB (hoy 604 kB) (advertencia de `ng build`, no es un error).
-9. Pantalla "Mi Perfil" sin procedimiento propio en el manual.
-10. Hecho el 29/11/2026: planes administrables, bandejas de pagos y reclamos del administrador, menú de tablet y celular. También el 29/11/2026: portal del validador externo (/validador), reporte de fallecimiento por el heredero con revisión del administrador (migración 028), retiro del consentimiento después de confirmar y comprobante por correo. Prueba de punta a punta: ia/scripts-pruebas/prueba-mejoras.js (crea y borra sus propios datos). Además, mejoras M10 (sigo aquí), M11 (tarjeta de emergencia), M8 (mensaje póstumo) y M7 (llave compartida con Shamir), migración 029; prueba: ia/scripts-pruebas/prueba-mejoras-2.js. De la propuesta quedan M9 (PWA, requiere HTTPS) y M6 (idiomas); M13 está configurada en el sitio (correos Gmail con alias, redes, RUC ficticio 20999999999 y teléfonos en core/legal.ts) y falta crear las cuentas siguiendo docs/marca/LEEME.md.
+**Hecho:** todos los módulos; despliegue en Vercel (https://legadoseguro.vercel.app, sección 12); pagos con Niubiz en el ambiente de pruebas, comprobante en PDF y por correo; planes administrables; bandejas del administrador (pagos, reclamos, fallecimientos); validador externo; reporte de fallecimiento; retiro del consentimiento; Mi perfil documentado; y las mejoras M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12 (M13 configurada en el sitio).
+
+**Pendiente:**
+1. **Seguridad:** cambiar la contraseña de la base de Supabase, la contraseña de aplicación de Gmail y las contraseñas de los usuarios de prueba (se compartieron durante el desarrollo); al cambiarlas, actualizar `backend/.env` y las variables de Vercel y volver a desplegar.
+2. **Abrir las redes sociales** con la guía `docs/marca/LEEME.md`.
+3. **M6 · Idiomas** (inglés): traducir todas las pantallas.
+4. Sugerir el dominio correcto si el correo del heredero está mal escrito; herramienta del administrador para corregir correos; línea de recordatorio en los correos.
+5. Pruebas automáticas con `npm test` (hoy se corren con los scripts de `ia/scripts-pruebas/` y con `curl`).
+6. El paquete inicial de Angular pasa el presupuesto de 500 kB (advertencia de `ng build`, no es un error).
+
+**Fuera del alcance del proyecto académico:** comparar la selfie con la foto del DNI y prueba de vida (proveedor externo de biometría); cobro real con Niubiz (afiliar el comercio y certificar); comprobantes válidos ante la SUNAT (operador OSE); logo oficial de Visa; revisión de los textos por un abogado; inscripción del banco de datos personales; dominio propio.
 
 ## 9. Cómo se trabaja con la autora (preferencias)
 

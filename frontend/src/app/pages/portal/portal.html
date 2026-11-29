@@ -50,6 +50,7 @@
     } @else {
     <!-- ===== Checklist ===== -->
     <div class="ancho">
+      <app-avisos quien="heredero" />
       <!-- Solicitudes de liberación (Figma 06) -->
       @for (s of solicitudes(); track s.idProceso + '-' + s.idBeneficiario) {
       <app-solicitud [solicitud]="s" (cambio)="cargarSolicitudes()" />

@@ -20,6 +20,7 @@ import reporteRoutes from './reporte.routes';
 import portalRoutes from './portal.routes';
 import validadorRoutes from './validador.routes';
 import legadoPersonalRoutes from './legado-personal.routes';
+import notificacionesRoutes from './notificaciones.routes';
 import pagoRoutes from './pago.routes';
 import asistenteRoutes from './asistente.routes';
 import reclamoRoutes from './reclamo.routes';
@@ -53,6 +54,7 @@ router.use('/perfil', verificarToken, perfilRoutes);
 router.use('/reniec', verificarToken, reniecRoutes);
 router.use('/reglas', verificarToken, reglaRoutes);
 router.use('/legado', verificarToken, legadoPersonalRoutes); // mensajes póstumos y llave compartida
+router.use('/notificaciones', notificacionesRoutes); // notificaciones push de la app instalable
 router.use('/procesos', verificarToken, procesoRoutes);
 router.use('/entidades', verificarToken, entidadRoutes);
 router.use('/historial', verificarToken, historialRoutes);

@@ -4,7 +4,7 @@
 
 ## 1. Resumen
 
-**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** que el grupo propuso para el sistema, ordenadas de mayor a menor impacto. Al 29/11/2026 hay **diez implementadas y probadas** (M1, M2, M3, M4, M5, M7, M8, M10, M11 y M12) y tres siguen como propuesta (M9, M6 y M13). Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración del grupo, no una medición.
+**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** que el grupo propuso para el sistema, ordenadas de mayor a menor impacto. Al 29/11/2026 hay **once implementadas y probadas** (M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12), una configurada (M13: correo, redes y datos del comercio en el sitio; faltan abrir las cuentas) y una propuesta (M6, idiomas). El sistema está publicado en https://legadoseguro.vercel.app. Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración del grupo, no una medición.
 
 ![Mapa de las trece mejoras, ordenadas por impacto](docs/capturas/mejoras-0_mapa.png)
 
@@ -100,21 +100,23 @@
 
 ![Captura real: tarjeta de emergencia](docs/capturas/mejora-11_tarjeta.png)
 
+### 2.11 M9 · App instalable (PWA) con avisos
+
+**Qué es.** El sistema se instala en el celular o la computadora como una aplicación, desde el navegador y sin Play Store, y envía **notificaciones push** aunque esté cerrada (Angular, 2026): la alerta de inactividad ("¿Sigues ahí?", que abre directamente la página para confirmar) y los avisos del proceso a propietarios y herederos.
+
+**Cómo está.** Funciona con HTTPS, en el sitio publicado. El propietario y el heredero activan los avisos con un botón; el servidor guarda el dispositivo y firma cada aviso con claves VAPID. Para la demo, el administrador tiene **Simular inactividad**, que envía al instante la alerta a los dispositivos del propietario elegido sin cambiar fechas en la base. Se probó el envío con el servicio de push de Google. En iPhone hay que agregar primero la app a la pantalla de inicio (iOS 16.4 o superior).
+
+![Captura real: recuadro de Administración para simular la inactividad en la demo](docs/capturas/m9_demo_simular.png)
+
 ## 3. Mejoras propuestas
 
-### 3.1 M9 · App instalable (PWA) con avisos
-
-**Qué es.** Convertir el sistema en una aplicación instalable en el celular, con notificaciones push para la alerta de inactividad (Angular, 2026). Requiere HTTPS, así que depende del despliegue.
-
-![Boceto de la notificación en el celular y del botón de instalar](docs/capturas/mejora-9_boceto_pwa.png)
-
-### 3.2 M6 · Idiomas
+### 3.1 M6 · Idiomas
 
 **Qué es.** Un selector de idioma que recuerda la elección. Se empieza por el **inglés** en el landing, el inicio de sesión y el portal del heredero; el portugués queda para después, y el quechua aportaría un valor distinto, pero su traducción debe revisarla un hablante. Los textos legales traducidos son solo informativos.
 
 ![Boceto del landing en inglés con el selector de idioma](docs/capturas/mejora-6_boceto_idiomas.png)
 
-### 3.3 M13 · Identidad de marca: redes sociales y correos institucionales
+### 3.2 M13 · Identidad de marca: redes sociales y correos institucionales
 
 **Qué es.** Un dominio propio, correos por función (soporte, contacto, privacidad, legal, facturación y otros) y perfiles en Facebook, Instagram, X, LinkedIn y TikTok con la identidad del sistema: azul y dorado, con turquesa, coral y crema como apoyos con una función. El coral es el único acento fuerte, solo para botones de acción, y se oscureció para que el texto blanco tenga buen contraste. Son bocetos de diseño: los nombres de usuario deben comprobarse en cada red.
 
@@ -145,7 +147,8 @@ Tabla: Cronograma real
 | Del 25 al 28/11 | Boleta y factura en PDF, correlativos sin saltos, manual y capturas |
 | Domingo 29/11 | Planes administrables, bandejas del administrador (pagos, reclamos, fallecimientos), validador externo, comprobante por correo; M7, M8, M10 y M11 implementadas y probadas de punta a punta |
 | Martes 01/12 | Exposición |
-| Después del despliegue | M9 (requiere HTTPS), M6 y M13 |
+| Domingo 29/11 (noche) | Despliegue en Vercel; M13 configurada; M9 implementada |
+| Después de la exposición | M6 (idiomas) y abrir las redes sociales |
 
 ## Referencias
 

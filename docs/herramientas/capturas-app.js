@@ -5,6 +5,7 @@
 //   tablet     dashboard a 768 px (prueba responsive)
 //   planes     landing, suscripción, reportes y la sección Planes del administrador (con su ventana de edición)
 //   admin      pestañas Pagos y Reclamos del administrador y la ventana para responder una hoja
+//   demo       recuadro de Administración para simular la inactividad en la demostración
 //   detalle    detalle de un proceso (propietario Rosa)
 //   registro   paso 2 del registro (crea un usuario de prueba pendiente: bórralo después)
 //   hugo       portal del heredero Hugo: node capturas-app.js hugo NOMBRE [recorte]
@@ -87,6 +88,14 @@ async function sesion(correo, password) {
     await clic('Atender');
     await p.type('#respuestaReclamo', 'Revisamos tu caso: el segundo cobro fue un error y ya solicitamos su devolución a Niubiz. Verás el abono en tu tarjeta en un plazo de 7 a 15 días.');
     await foto('admin-reclamo-respuesta', false);
+  }
+  if (quien === 'demo') {
+    // Recuadro "Simular inactividad (demo)" de la pestaña Monitoreo (mejora M9)
+    await entrar(await sesion('admin@legadoseguro.pe', 'Admin2026!'));
+    await p.goto(WEB + 'usuarios', { waitUntil: 'networkidle0' });
+    await p.evaluate(() => [...document.querySelectorAll('.pestanas button')].find(b => b.textContent.trim().startsWith('Monitoreo')).click());
+    await esperar(500);
+    await foto('m9_demo_simular', false);
   }
   if (quien === 'detalle') {
     await entrar(await sesion('demo.inactivo@example.com', 'Legado2026!'));

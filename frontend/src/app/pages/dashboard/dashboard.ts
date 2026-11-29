@@ -1,12 +1,13 @@
 import { Component, OnInit, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { Avisos } from '../../components/avisos/avisos';
 import { DashboardService } from '../../services/dashboard.service';
 import { AuthService } from '../../services/auth.service';
 import { Dashboard as ResumenDashboard } from '../../models/dashboard.model';
 
 @Component({
   selector: 'app-dashboard',
-  imports: [RouterLink],
+  imports: [RouterLink, Avisos],
   templateUrl: './dashboard.html',
   styleUrl: './dashboard.css'
 })

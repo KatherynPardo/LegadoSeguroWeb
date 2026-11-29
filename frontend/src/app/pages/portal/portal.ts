@@ -6,10 +6,11 @@ import { PortalService } from '../../services/portal.service';
 import { ChecklistHeredero, DatosReporte, DocumentoChecklist, Solicitud as DatosSolicitud } from '../../models/documento.model';
 import { Solicitud } from '../../components/solicitud/solicitud';
 import { Logo } from '../../components/logo/logo';
+import { Avisos } from '../../components/avisos/avisos';
 
 @Component({
   selector: 'app-portal',
-  imports: [FormsModule, RouterLink, DatePipe, Logo, Solicitud],
+  imports: [FormsModule, RouterLink, DatePipe, Logo, Solicitud, Avisos],
   templateUrl: './portal.html',
   styleUrl: './portal.css'
 })
