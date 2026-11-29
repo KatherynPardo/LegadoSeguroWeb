@@ -4,11 +4,12 @@
 // para que la contraseña nunca quede dentro del código ni se suba a GitHub.
 
 import { Pool } from 'pg';
-import { DATABASE_URL } from './env';
+import { DATABASE_URL, DB_POOL_MAX } from './env';
 
 // Un "pool" es un grupo de conexiones abiertas que se reutilizan,
 // en vez de abrir y cerrar una conexión nueva en cada consulta.
 export const pool = new Pool({
   connectionString: DATABASE_URL,
+  max: DB_POOL_MAX, // en Vercel se baja con DB_POOL_MAX (cada instancia abre las suyas)
   ssl: { rejectUnauthorized: false } // Supabase exige conexión cifrada (SSL)
 });

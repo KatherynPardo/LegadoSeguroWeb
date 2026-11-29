@@ -5,6 +5,7 @@ import { adelantarAlerta, cambiarEstado, listarAlertas, listarAuditoria, listarU
 import { ejecutarMonitoreo } from '../services/monitoreo.service';
 import { pool } from '../config/database';
 import { obtenerIp } from '../utils/ip';
+import { CRON_SECRET } from '../config/env';
 
 export async function obtenerAuditoria(_req: Request, res: Response) {
   try {
@@ -96,5 +97,26 @@ export async function adelantarVencimiento(req: Request, res: Response) {
   } catch (error) {
     console.error('Error al adelantar la alerta:', error);
     res.status(500).json({ mensaje: 'Error al adelantar la alerta' });
+  }
+}
+
+// GET /api/cron/monitoreo: lo llama el cron diario de Vercel con "Authorization: Bearer <CRON_SECRET>".
+// Sin la clave configurada o con otra clave, no hace nada: nadie más puede disparar el monitoreo.
+export async function monitoreoPorCron(req: Request, res: Response) {
+  if (!CRON_SECRET || req.headers.authorization !== `Bearer ${CRON_SECRET}`) {
+    res.status(401).json({ mensaje: 'No autorizado' });
+    return;
+  }
+  try {
+    const resumen = await ejecutarMonitoreo();
+    await pool.query(
+      `INSERT INTO auditoria (id_usuario, accion, entidad, descripcion)
+       VALUES (NULL, 'EJECUTAR_MONITOREO', 'proceso_liberacion', $1)`,
+      [`Cron diario: revisados ${resumen.revisados}, ${resumen.alertas} alerta(s), ${resumen.iniciados} proceso(s), ${resumen.liberados} liberado(s)`]
+    );
+    res.json(resumen);
+  } catch (error) {
+    console.error('Error en el monitoreo por cron:', error);
+    res.status(500).json({ mensaje: 'Error al ejecutar el monitoreo' });
   }
 }

@@ -24,6 +24,7 @@ import pagoRoutes from './pago.routes';
 import asistenteRoutes from './asistente.routes';
 import reclamoRoutes from './reclamo.routes';
 import { confirmar as confirmarSigoAqui } from '../controllers/sigo-aqui.controller';
+import { monitoreoPorCron } from '../controllers/admin.controller';
 import { limitarPorMinuto } from '../middlewares/limite.middleware';
 import { verPlanes } from '../controllers/suscripcion.controller';
 import { soloAdmin } from '../middlewares/admin.middleware';
@@ -40,6 +41,7 @@ router.use('/pago', pagoRoutes);     // respuesta del formulario de pago de Niub
 router.get('/planes', verPlanes);    // planes y precios, para la página de inicio
 router.use('/asistente', asistenteRoutes); // asistente virtual de orientación
 router.use('/reclamos', reclamoRoutes);    // libro de reclamaciones virtual
+router.get('/cron/monitoreo', monitoreoPorCron); // cron diario de Vercel (protegido con CRON_SECRET)
 router.post('/sigo-aqui', limitarPorMinuto(10), confirmarSigoAqui); // "sigo aquí" desde el correo de alerta (enlace de un solo uso)
 
 // Rutas protegidas: hace falta haber iniciado sesión

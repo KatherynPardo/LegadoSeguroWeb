@@ -57,6 +57,11 @@ export const NIUBIZ_ENV = process.env.NIUBIZ_ENV === 'prod' ? 'prod' : 'test';
 export const API_PUBLIC_URL = process.env.API_PUBLIC_URL || `http://localhost:${PORT}`;
 export const FRONTEND_URL = process.env.FRONTEND_URL || 'http://localhost:4200';
 
+// Despliegue en Vercel: clave que Vercel envía al llamar al cron del monitoreo, y conexiones por instancia
+// (en serverless hay muchas instancias: conviene pocas conexiones y el pooler de transacciones de Supabase, puerto 6543)
+export const CRON_SECRET = process.env.CRON_SECRET;
+export const DB_POOL_MAX = Number(process.env.DB_POOL_MAX) || 10;
+
 // Envío de correos (códigos de verificación). Si falta SMTP_HOST, el código se muestra en la consola.
 export const SMTP_HOST = process.env.SMTP_HOST;
 export const SMTP_PORT = Number(process.env.SMTP_PORT) || 587;

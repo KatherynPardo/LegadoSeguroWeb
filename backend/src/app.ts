@@ -4,7 +4,7 @@
 import express from 'express';
 import cors from 'cors';
 import routes from './routes';
-import { TRUST_PROXY } from './config/env';
+import { FRONTEND_URL, TRUST_PROXY } from './config/env';
 
 const app = express();
 
@@ -12,7 +12,8 @@ const app = express();
 // en la auditoría y el límite de pedidos por IP no cuenta la del proxy. Se activa con TRUST_PROXY en el .env.
 if (TRUST_PROXY > 0) app.set('trust proxy', TRUST_PROXY);
 
-app.use(cors());         // permite que Angular (puerto 4200) se conecte
+// Solo el frontend propio (y el de desarrollo) puede llamar a la API desde el navegador
+app.use(cors({ origin: [FRONTEND_URL, 'http://localhost:4200'] }));
 app.use(express.json({ limit: '1mb' })); // recibe datos en JSON (el límite permite la selfie del heredero)
 app.use(express.urlencoded({ extended: false, limit: '10kb' })); // recibe el formulario de pago de Niubiz
 
