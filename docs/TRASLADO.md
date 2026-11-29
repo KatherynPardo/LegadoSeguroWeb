@@ -117,8 +117,9 @@ El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin 
 5. Permitir **retirar el consentimiento** de la selfie también después de confirmar; comparar la selfie con la foto del DNI y prueba de vida (requiere proveedor externo).
 6. Sugerir el dominio correcto si el correo del heredero está mal escrito; línea de recordatorio en los correos; herramienta del administrador para corregir correos.
 7. Pruebas automáticas (`npm test`): hoy las 67 pruebas del manual se corrieron a mano con `curl`.
-8. Menú superior que se corta a 768 px (tablet) en la sección "Suscripción"; el bundle inicial de Angular pasa por 8 kB el presupuesto de 500 kB (advertencia de `ng build`, no es un error).
+8. El bundle inicial de Angular pasa el presupuesto de 500 kB (hoy 604 kB) (advertencia de `ng build`, no es un error).
 9. Pantalla "Mi Perfil" sin procedimiento propio en el manual.
+10. Hecho el 29/11/2026: planes administrables, bandejas de pagos y reclamos del administrador, menú de tablet y celular. Siguen pendientes el portal del validador externo, el reporte de fallecimiento por el heredero y el comprobante por correo.
 
 ## 9. Cómo se trabaja con la autora (preferencias)
 

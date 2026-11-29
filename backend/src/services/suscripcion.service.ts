@@ -308,7 +308,8 @@ export async function confirmarPago(numeroPedido: number, tokenTransaccion: stri
 }
 
 // Todo lo que se sabe de un pago del usuario (sirve para el detalle en pantalla y para el comprobante)
-export async function datosDelPago(numeroPedido: number, idUsuario: number) {
+// idUsuario = null: cualquier usuario (solo lo usa el administrador)
+export async function datosDelPago(numeroPedido: number, idUsuario: number | null) {
   const r = await pool.query(
     `SELECT p.estado, p.codigo_accion AS codigo, p.descripcion_accion AS "descripcionNiubiz", p.monto::float8 AS monto,
             p.fecha_pago AS fecha, p.fecha_transaccion AS "fechaTransaccion", p.tarjeta_enmascarada AS tarjeta, p.marca,
@@ -320,7 +321,7 @@ export async function datosDelPago(numeroPedido: number, idUsuario: number) {
      JOIN suscripcion s ON s.id_suscripcion = p.id_suscripcion
      JOIN plan pl ON pl.id_plan = s.id_plan
      JOIN usuario u ON u.id_usuario = s.id_usuario
-     WHERE p.numero_pedido = $1 AND s.id_usuario = $2`,
+     WHERE p.numero_pedido = $1 AND ($2::int IS NULL OR s.id_usuario = $2)`,
     [numeroPedido, idUsuario]
   );
   if (r.rows.length === 0) throw new ReglaPago('No encontramos ese pago', 404);

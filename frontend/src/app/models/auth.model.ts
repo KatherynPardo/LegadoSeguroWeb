@@ -68,3 +68,46 @@ export interface RegistroAuditoria {
     ipOrigen: string | null;
     usuario: string;
 }
+
+// Pago visto por el administrador (todos los usuarios)
+export interface PagoAdmin {
+    numeroPedido: number;
+    fecha: string;
+    monto: number;
+    estado: string;
+    codigoAccion: string | null;
+    descripcionAccion: string | null;
+    tarjeta: string | null;
+    tipoComprobante: string;
+    comprobante: string | null; // B001-00000001
+    plan: string;
+    usuario: string;
+    correo: string;
+}
+
+export interface BandejaPagos {
+    pagos: PagoAdmin[];
+    totalAprobado: number;
+}
+
+// Hoja del libro de reclamaciones vista por el administrador
+export interface ReclamoAdmin {
+    id: number;
+    codigo: string;
+    tipo: 'RECLAMO' | 'QUEJA';
+    nombres: string;
+    apellidos: string;
+    tipoDocumento: string;
+    documento: string;
+    correo: string;
+    telefono: string | null;
+    direccion: string;
+    monto: number | null;
+    detalle: string;
+    pedido: string;
+    estado: 'REGISTRADO' | 'EN_PROCESO' | 'RESUELTO';
+    respuesta: string | null;
+    fechaRegistro: string;
+    fechaRespuesta: string | null;
+    fechaLimite: string; // 15 días hábiles después del registro
+}

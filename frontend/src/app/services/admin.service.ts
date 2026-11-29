@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
 import { DatosPlan, PlanAdmin } from '../models/suscripcion.model';
-import { AlertaInactividad, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ReclamoAdmin, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
 
 // Servicio: administración de usuarios (solo rol ADMINISTRADOR)
 @Injectable({ providedIn: 'root' })
@@ -53,5 +53,26 @@ export class AdminService {
 
     cambiarEstadoPlan(id: number, estado: 'ACTIVO' | 'INACTIVO'): Observable<{ mensaje: string }> {
         return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/planes/${id}/estado`, { estado });
+    }
+
+    // ---- Pagos y libro de reclamaciones ----
+    getPagos(): Observable<BandejaPagos> {
+        return this.http.get<BandejaPagos>(`${this.apiUrl}/pagos`);
+    }
+
+    descargarComprobante(numeroPedido: number): Observable<Blob> {
+        return this.http.get(`${this.apiUrl}/pagos/${numeroPedido}/comprobante`, { responseType: 'blob' });
+    }
+
+    getReclamos(): Observable<ReclamoAdmin[]> {
+        return this.http.get<ReclamoAdmin[]>(`${this.apiUrl}/reclamos`);
+    }
+
+    atenderReclamo(id: number): Observable<{ mensaje: string }> {
+        return this.http.patch<{ mensaje: string }>(`${this.apiUrl}/reclamos/${id}/en-proceso`, {});
+    }
+
+    responderReclamo(id: number, respuesta: string): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/reclamos/${id}/respuesta`, { respuesta });
     }
 }

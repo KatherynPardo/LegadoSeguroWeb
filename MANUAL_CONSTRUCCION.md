@@ -2468,9 +2468,44 @@ CREATE src/app/pages/admin/admin.html (21 bytes)
 > ng generate service services/admin --type=service --skip-tests
 CREATE src/app/services/admin.service.ts (88 bytes)
 ```
-![Pantalla de administración: usuarios, planes y auditoría](docs/capturas/26-administracion.png)
+![Pantalla de administración organizada en pestañas: usuarios, planes, pagos, reclamos, monitoreo, documentos y auditoría](docs/capturas/26-administracion.png)
 Resultado esperado: El administrador ve la lista de cuentas y la auditoría; un propietario recibe 403 en `/api/admin/usuarios`.
 Verificación: Con el token de un propietario, `GET /api/admin/usuarios` responde `403`.
+:::
+
+:::paso 7.7.3 Bandejas de pagos y del libro de reclamaciones
+Objetivo: Que el administrador vea todos los pagos con su comprobante y atienda las hojas del libro de reclamaciones dentro del plazo legal.
+Acción: Crear `services/bandeja.service.ts` y `controllers/bandeja.controller.ts` en el backend y registrar sus rutas en `admin.routes.ts`. En el frontend, organizar `pages/admin` en pestañas (Usuarios, Planes, Pagos, Reclamos, Monitoreo, Documentos y Auditoría) y agregar las pestañas **Pagos** y **Reclamos** con la ventana para responder una hoja.
+Comando:
+```
+// backend/src/routes/admin.routes.ts
+router.get('/pagos', obtenerPagos);                                      // GET /api/admin/pagos
+router.get('/pagos/:numeroPedido/comprobante', descargarComprobanteAdmin); // PDF de cualquier pago aprobado
+router.get('/reclamos', obtenerReclamos);                                // GET /api/admin/reclamos
+router.patch('/reclamos/:id/en-proceso', marcarEnProceso);               // REGISTRADO -> EN_PROCESO
+router.post('/reclamos/:id/respuesta', enviarRespuesta);                 // -> RESUELTO y correo al consumidor
+
+// backend/src/services/bandeja.service.ts (plazo de respuesta)
+export function sumarDiasHabiles(desde: Date, dias: number): Date {
+  const f = new Date(desde);
+  let contados = 0;
+  while (contados < dias) {
+    f.setDate(f.getDate() + 1);
+    const d = f.getDay();
+    if (d !== 0 && d !== 6) contados++;
+  }
+  return f;
+}
+```
+Explicación: La pestaña Pagos lista los pagos de todos los usuarios (fecha, pedido, usuario, plan, monto, tarjeta enmascarada, estado y código de Niubiz si fue rechazado), suma el total aprobado y permite descargar la boleta o factura de cualquier pago aprobado. Para eso `datosDelPago` y `generarComprobante` aceptan `idUsuario = null`, que solo usa la ruta del administrador. La pestaña Reclamos muestra cada hoja con la fecha límite de respuesta: 15 días hábiles después del registro (no cuenta sábados ni domingos; los feriados no se descuentan) y la marca en rojo si venció. El contador rojo de la pestaña indica las hojas sin resolver. Al responder (entre 10 y 2000 caracteres) la hoja pasa a RESUELTO, se guarda la fecha y la respuesta se envía al correo del consumidor; cada paso queda en la auditoría (`ATENDER_RECLAMO`, `RESPONDER_RECLAMO`). Una hoja resuelta ya no se puede responder otra vez.
+Evidencia:
+![Pestaña Reclamos con la fecha límite de respuesta y el contador de hojas pendientes](docs/capturas/admin-reclamos.png)
+![Ventana de la hoja de reclamación con la respuesta al consumidor](docs/capturas/admin-reclamo-respuesta.png)
+![Pestaña Pagos con el total aprobado](docs/capturas/admin-pagos.png)
+Resultado esperado: El administrador ve los pagos y las hojas; al responder una hoja aparece "Respuesta guardada y enviada por correo" y la hoja queda RESUELTO.
+Error frecuente: Aparece "Respuesta guardada (el correo no está configurado)".
+Solución: Falta `SMTP_HOST` en `backend/.env`: la respuesta sí se guardó, pero hay que configurar el correo (sección 8.3) para que llegue al consumidor.
+Verificación: `POST /api/admin/reclamos/:id/respuesta` responde 200 la primera vez y 409 la segunda; un propietario recibe 403 en `/api/admin/pagos` y `/api/admin/reclamos`.
 :::
 
 ### 7.8 Módulo: Herederos
@@ -3643,6 +3678,16 @@ Tabla: Pruebas funcionales del backend
 | P-78 | Editar un plan que no existe; pedir los planes sin sesión y como propietario | 404, 401 y 403 | 404, 401 y 403 | Aprobado |
 | P-79 | Desde la pantalla: Básico a 1 heredero, Premium a S/ 9.90 con 2 y nuevo Familiar S/ 19.90 ilimitado | Se guardan, quedan en la auditoría y la página de inicio muestra los 3 planes | Guardados, 3 registros de auditoría y 3 tarjetas (Familiar resaltado) | Aprobado |
 | P-80 | Con el plan Básico (1 heredero) y 2 herederos, designar otro | 403 `LIMITE_PLAN`, "Tu plan permite hasta 1 heredero" | 403 `LIMITE_PLAN` | Aprobado |
+| P-81 | Listar los pagos como administrador | 200 con la lista y el total aprobado | 200 | Aprobado |
+| P-82 | Descargar el comprobante de un pedido inexistente y de uno no numérico | 404 y 400 | 404 y 400 | Aprobado |
+| P-83 | Pedir pagos y reclamos sin sesión y como propietario | 401 y 403 | 401 y 403 | Aprobado |
+| P-84 | Registrar una hoja en el libro y verla en la bandeja | Aparece REGISTRADO con fecha límite a 15 días hábiles | Registrada el 29/11/2026 (domingo), límite 18/12/2026 | Aprobado |
+| P-85 | Responder con menos de 10 caracteres | 400 | 400 | Aprobado |
+| P-86 | Marcar en proceso dos veces | 200 y luego 409 | 200 y 409 | Aprobado |
+| P-87 | Responder la hoja y volver a responderla | 200 "guardada y enviada por correo"; luego 409 | 200 y 409; estado RESUELTO con fecha | Aprobado |
+| P-88 | Responder una hoja inexistente | 409 | 409 | Aprobado |
+| P-89 | Auditoría de la atención de una hoja | `ATENDER_RECLAMO` y `RESPONDER_RECLAMO` | Ambos registros | Aprobado |
+| P-90 | Menú a 768 px y 375 px como propietario y como administrador | Todas las opciones visibles, sin desplazamiento horizontal y con "Cerrar sesión" | 7 y 8 opciones visibles, sin desborde, botón visible | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -3679,7 +3724,7 @@ Tabla: Pruebas de seguridad
 
 ### 10.4 Pruebas responsive
 
-El sistema tiene reglas para pantallas pequeñas: el menú pasa a la parte superior y las tarjetas se reorganizan. Se comprobó con las herramientas del navegador (F12, modo dispositivo). Faltan las vistas de tablet y de PC completa para cerrar la prueba.
+El sistema tiene reglas para pantallas pequeñas: hasta 768 px el menú lateral pasa a ser una barra superior con la marca y el usuario (con su botón "Cerrar sesión") en la primera fila, y todas las opciones del menú en una o más filas debajo, sin quedar ocultas a la derecha; las tarjetas se reorganizan. Antes del 29/11/2026 el menú se desplazaba de lado y cortaba "Suscripción", y el botón para cerrar sesión no aparecía en tablet ni en celular. Se comprobó con un navegador automatizado a 768 px y 375 px, con el propietario (7 opciones) y con el administrador (8 opciones): ninguna opción queda fuera de la pantalla, no hay desplazamiento horizontal y "Cerrar sesión" está visible.
 
 ![Vista de PC: dashboard](docs/capturas/30-dashboard.png)
 

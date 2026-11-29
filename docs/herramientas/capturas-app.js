@@ -4,6 +4,7 @@
 //   recortes   primera pantalla de dashboard, historial y administración
 //   tablet     dashboard a 768 px (prueba responsive)
 //   planes     landing, suscripción, reportes y la sección Planes del administrador (con su ventana de edición)
+//   admin      pestañas Pagos y Reclamos del administrador y la ventana para responder una hoja
 //   detalle    detalle de un proceso (propietario Rosa)
 //   registro   paso 2 del registro (crea un usuario de prueba pendiente: bórralo después)
 //   hugo       portal del heredero Hugo: node capturas-app.js hugo NOMBRE [recorte]
@@ -60,6 +61,8 @@ async function sesion(correo, password) {
     await entrar(await sesion('carlos.ramirez@example.com', 'Legado2026!'));
     await p.setViewport({ width: 768, height: 1024 });
     await p.goto(WEB + 'dashboard', { waitUntil: 'networkidle0' }); await foto('10-4_responsive_tablet', false);
+    await p.setViewport({ width: 390, height: 844 });
+    await p.goto(WEB + 'dashboard', { waitUntil: 'networkidle0' }); await foto('40-responsive', false);
   }
   if (quien === 'planes') {
     // Página de inicio, Suscripción y Reportes con los planes actuales, y la sección Planes del administrador
@@ -69,10 +72,21 @@ async function sesion(correo, password) {
     await p.goto(WEB + 'reportes', { waitUntil: 'networkidle0' }); await foto('31-reportes');
     await entrar(await sesion('admin@legadoseguro.pe', 'Admin2026!'));
     await p.goto(WEB + 'usuarios', { waitUntil: 'networkidle0' });
-    await p.evaluate(() => [...document.querySelectorAll('h2')].find(h => h.textContent.trim() === 'Planes')?.scrollIntoView());
+    await p.evaluate(() => [...document.querySelectorAll('.pestanas button')].find(b => b.textContent.trim() === 'Planes').click());
     await foto('7-10-3_admin_planes', false);
     await p.evaluate(() => [...document.querySelectorAll('tr')].find(f => f.textContent.includes('Premium'))?.querySelector('button')?.click());
     await foto('7-10-3_editar_plan', false);
+  }
+  if (quien === 'admin') {
+    // Pestañas de Administración: pagos, libro de reclamaciones y la hoja abierta (necesita al menos una hoja registrada)
+    await entrar(await sesion('admin@legadoseguro.pe', 'Admin2026!'));
+    await p.goto(WEB + 'usuarios', { waitUntil: 'networkidle0' });
+    const pestana = async t => { await p.evaluate(x => [...document.querySelectorAll('.pestanas button')].find(b => b.textContent.trim().startsWith(x)).click(), t); await esperar(500); };
+    await pestana('Pagos'); await foto('admin-pagos', false);
+    await pestana('Reclamos'); await foto('admin-reclamos', false);
+    await clic('Atender');
+    await p.type('#respuestaReclamo', 'Revisamos tu caso: el segundo cobro fue un error y ya solicitamos su devolución a Niubiz. Verás el abono en tu tarjeta en un plazo de 7 a 15 días.');
+    await foto('admin-reclamo-respuesta', false);
   }
   if (quien === 'detalle') {
     await entrar(await sesion('demo.inactivo@example.com', 'Legado2026!'));

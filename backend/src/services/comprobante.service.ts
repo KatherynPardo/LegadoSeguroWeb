@@ -48,7 +48,7 @@ function fechaPeru(fecha: Date): string {
   return `${dosDigitos(l.getUTCDate())}/${dosDigitos(l.getUTCMonth() + 1)}/${l.getUTCFullYear()} ${dosDigitos(l.getUTCHours())}:${dosDigitos(l.getUTCMinutes())}:${dosDigitos(l.getUTCSeconds())}`;
 }
 
-export async function generarComprobante(numeroPedido: number, idUsuario: number): Promise<{ pdf: Buffer; nombre: string }> {
+export async function generarComprobante(numeroPedido: number, idUsuario: number | null): Promise<{ pdf: Buffer; nombre: string }> {
   const d = await datosDelPago(numeroPedido, idUsuario);
   if (d.estado !== 'COMPLETADO' || !d.serie) throw new ReglaPago('Solo los pagos aprobados tienen comprobante', 409);
 

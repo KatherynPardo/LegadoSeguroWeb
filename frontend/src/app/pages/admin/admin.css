@@ -56,3 +56,87 @@
   color: var(--lg-exito);
   font-weight: 600;
 }
+
+/* Pestañas de la pantalla */
+.pestanas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  border-bottom: 1px solid var(--borde);
+  margin-bottom: 20px;
+}
+
+.pestanas button {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  padding: 10px 14px;
+  font-weight: 600;
+  color: var(--tx-suave);
+  cursor: pointer;
+}
+
+.pestanas button.activa {
+  color: var(--azul-tx);
+  border-bottom-color: var(--azul-tx);
+}
+
+.pestanas button:focus-visible {
+  outline: 2px solid var(--azul-tx);
+  outline-offset: 2px;
+}
+
+.contador {
+  display: inline-block;
+  min-width: 20px;
+  margin-left: 6px;
+  padding: 0 6px;
+  border-radius: 10px;
+  background: var(--tx-error);
+  color: var(--bg-card);
+  font-size: 0.75rem;
+}
+
+/* Pagos y reclamos */
+.total-pagos {
+  color: var(--tx-suave);
+}
+
+.estado-pago {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: 0.75rem;
+  font-weight: 700;
+  background: var(--bg-suave);
+  color: var(--tx-suave);
+}
+
+.estado-pago.ok {
+  background: var(--bg-exito);
+  color: var(--lg-exito);
+}
+
+.estado-pago.mal {
+  background: var(--bg-error);
+  color: var(--tx-error);
+}
+
+.detalle-reclamo {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 16px;
+}
+
+.detalle-reclamo dt {
+  font-size: 0.8125rem;
+  color: var(--tx-suave);
+}
+
+.detalle-reclamo dd {
+  margin: 0;
+}
+
+.texto-largo {
+  white-space: pre-line;
+}

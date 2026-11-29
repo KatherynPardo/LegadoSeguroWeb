@@ -1,4 +1,4 @@
-import { Component, OnInit, signal } from '@angular/core';
+import { Component, OnInit, computed, signal } from '@angular/core';
 import { Observable } from 'rxjs';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { DatosPlan, PlanAdmin } from '../../models/suscripcion.model';
@@ -10,7 +10,7 @@ import { TipoActivo } from '../../models/activo.model';
 import { DatosRequisito, Requisito } from '../../models/documento.model';
 import { Modal } from '../../components/modal/modal';
 import { AuthService } from '../../services/auth.service';
-import { AlertaInactividad, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ReclamoAdmin, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
 
 @Component({
   selector: 'app-admin',
@@ -38,6 +38,22 @@ export class Admin implements OnInit {
   formRequisito: DatosRequisito = { nombre: '', descripcion: '', obligatorio: false, tipos: [] };
   errorRequisito = signal('');
 
+  // Pestañas de la pantalla
+  pestanas = ['Usuarios', 'Planes', 'Pagos', 'Reclamos', 'Monitoreo', 'Documentos', 'Auditoría'] as const;
+  pestana = signal<(typeof this.pestanas)[number]>('Usuarios');
+
+  // Pagos de todos los usuarios
+  bandejaPagos = signal<BandejaPagos | null>(null);
+  descargando = signal<number | null>(null);
+
+  // Libro de reclamaciones
+  reclamos = signal<ReclamoAdmin[]>([]);
+  reclamoAbierto = signal<ReclamoAdmin | null>(null);
+  respuesta = '';
+  errorReclamo = signal('');
+  mensajeReclamo = signal('');
+  pendientes = computed(() => this.reclamos().filter(r => r.estado !== 'RESUELTO').length);
+
   // Planes: nombre, precio y límite de herederos
   planes = signal<PlanAdmin[]>([]);
   mostrarPlan = signal(false);
@@ -57,6 +73,8 @@ export class Admin implements OnInit {
     this.cargar();
     this.cargarRequisitos();
     this.cargarPlanes();
+    this.cargarPagos();
+    this.cargarReclamos();
     this.cargarAlertas();
     this.activoService.getTipos().subscribe(data => this.tiposActivo.set(data));
   }
@@ -215,6 +233,70 @@ export class Admin implements OnInit {
         this.cargar();
       },
       error: err => this.error.set(err.error?.mensaje ?? 'No se pudo cambiar el estado del plan')
+    });
+  }
+
+  // ---- Pagos ----
+  cargarPagos(): void {
+    this.adminService.getPagos().subscribe(b => this.bandejaPagos.set(b));
+  }
+
+  // La ruta pide sesión: se descarga con la petición y no con un enlace directo
+  descargar(numeroPedido: number, comprobante: string): void {
+    this.descargando.set(numeroPedido);
+    this.adminService.descargarComprobante(numeroPedido).subscribe({
+      next: blob => {
+        const enlace = document.createElement('a');
+        enlace.href = URL.createObjectURL(blob);
+        enlace.download = `${comprobante.startsWith('F') ? 'Factura' : 'Boleta'}_${comprobante}.pdf`;
+        enlace.click();
+        URL.revokeObjectURL(enlace.href);
+        this.descargando.set(null);
+      },
+      error: () => {
+        this.error.set('No se pudo descargar el comprobante');
+        this.descargando.set(null);
+      }
+    });
+  }
+
+  // ---- Libro de reclamaciones ----
+  cargarReclamos(): void {
+    this.adminService.getReclamos().subscribe(lista => this.reclamos.set(lista));
+  }
+
+  // true si venció el plazo de respuesta y sigue sin resolverse
+  vencido(r: ReclamoAdmin): boolean {
+    return r.estado !== 'RESUELTO' && new Date(r.fechaLimite) < new Date();
+  }
+
+  abrirReclamo(r: ReclamoAdmin): void {
+    this.reclamoAbierto.set(r);
+    this.respuesta = '';
+    this.errorReclamo.set('');
+    this.mensajeReclamo.set('');
+  }
+
+  atender(r: ReclamoAdmin): void {
+    this.adminService.atenderReclamo(r.id).subscribe({
+      next: () => {
+        this.reclamoAbierto.set({ ...r, estado: 'EN_PROCESO' });
+        this.cargarReclamos();
+      },
+      error: err => this.errorReclamo.set(err.error?.mensaje ?? 'No se pudo actualizar el reclamo')
+    });
+  }
+
+  responder(r: ReclamoAdmin): void {
+    this.errorReclamo.set('');
+    this.adminService.responderReclamo(r.id, this.respuesta).subscribe({
+      next: res => {
+        this.mensajeReclamo.set(res.mensaje);
+        this.reclamoAbierto.set({ ...r, estado: 'RESUELTO', respuesta: this.respuesta, fechaRespuesta: new Date().toISOString() });
+        this.cargarReclamos();
+        this.cargar();
+      },
+      error: err => this.errorReclamo.set(err.error?.mensaje ?? 'No se pudo enviar la respuesta')
     });
   }
 

@@ -1,5 +1,5 @@
 <header class="barra">
-  <h1>Usuarios</h1>
+  <h1>Administración</h1>
 </header>
 
 <section class="pagina">
@@ -8,6 +8,15 @@
   @if (!cargado()) {
   <p class="vacio">Cargando usuarios...</p>
   } @else {
+  <nav class="pestanas" role="tablist" aria-label="Secciones de administración">
+    @for (t of pestanas; track t) {
+    <button type="button" role="tab" [attr.aria-selected]="pestana() === t" [class.activa]="pestana() === t" (click)="pestana.set(t)">
+      {{ t }}@if (t === 'Reclamos' && pendientes() > 0) { <span class="contador">{{ pendientes() }}</span> }
+    </button>
+    }
+  </nav>
+
+  @if (pestana() === 'Usuarios') {
   <div class="tarjeta">
     <table class="tabla">
       <thead>
@@ -41,6 +50,9 @@
     </table>
   </div>
 
+  }
+
+  @if (pestana() === 'Planes') {
   <div class="titulo-con-boton">
     <h2 class="subtitulo">Planes</h2>
     <button type="button" class="btn btn-primary btn-sm" (click)="nuevoPlan()">+ Nuevo plan</button>
@@ -74,6 +86,72 @@
     </table>
   </div>
 
+  }
+
+  @if (pestana() === 'Pagos') {
+  <div class="titulo-con-boton">
+    <h2 class="subtitulo">Pagos con tarjeta</h2>
+    @if (bandejaPagos(); as b) { <span class="total-pagos">Total aprobado: <strong>S/ {{ b.totalAprobado | number:'1.2-2' }}</strong></span> }
+  </div>
+  <div class="tarjeta">
+    <p class="nota-tipos">Pagos de todos los usuarios procesados por Niubiz. De los aprobados se puede descargar la boleta o factura (documento de demostración).</p>
+    <table class="tabla">
+      <thead><tr><th>Fecha y hora</th><th>Pedido</th><th>Usuario</th><th>Plan</th><th>Monto</th><th>Tarjeta</th><th>Estado</th><th>Comprobante</th></tr></thead>
+      <tbody>
+        @for (p of bandejaPagos()?.pagos ?? []; track p.numeroPedido) {
+        <tr>
+          <td>{{ p.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ p.numeroPedido }}</td>
+          <td class="nombre">{{ p.usuario }}<span class="correo-chico">{{ p.correo }}</span></td>
+          <td>{{ p.plan }}</td>
+          <td>S/ {{ p.monto | number:'1.2-2' }}</td>
+          <td>{{ p.tarjeta ?? '—' }}</td>
+          <td>
+            <span class="estado-pago" [class.ok]="p.estado === 'COMPLETADO'" [class.mal]="p.estado === 'DENEGADO'">{{ p.estado }}</span>
+            @if (p.estado !== 'COMPLETADO' && p.codigoAccion) { <span class="correo-chico" [title]="p.descripcionAccion ?? ''">Código {{ p.codigoAccion }}</span> }
+          </td>
+          <td>
+            @if (p.comprobante) {
+            <button type="button" class="btn btn-sm btn-outline-secondary" [disabled]="descargando() === p.numeroPedido" (click)="descargar(p.numeroPedido, p.comprobante)">
+              {{ descargando() === p.numeroPedido ? 'Preparando...' : p.comprobante }}
+            </button>
+            } @else { — }
+          </td>
+        </tr>
+        } @empty {
+        <tr><td colspan="8" class="vacio">Todavía no hay pagos.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  @if (pestana() === 'Reclamos') {
+  <h2 class="subtitulo">Libro de reclamaciones</h2>
+  <div class="tarjeta">
+    <p class="nota-tipos">Hojas registradas desde la página pública. Hay que responder dentro de los 15 días hábiles siguientes al registro; la respuesta se envía al correo del consumidor y queda en la auditoría.</p>
+    <table class="tabla">
+      <thead><tr><th>Código</th><th>Tipo</th><th>Consumidor</th><th>Registrado</th><th>Responder hasta</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        @for (r of reclamos(); track r.id) {
+        <tr>
+          <td class="nombre">{{ r.codigo }}</td>
+          <td>{{ r.tipo === 'RECLAMO' ? 'Reclamo' : 'Queja' }}</td>
+          <td>{{ r.nombres }} {{ r.apellidos }}<span class="correo-chico">{{ r.correo }}</span></td>
+          <td>{{ r.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td [class.inactivo]="vencido(r)">{{ r.estado === 'RESUELTO' ? '—' : (r.fechaLimite | date:'dd/MM/yyyy') }}@if (vencido(r)) { (vencido) }</td>
+          <td><span class="estado-pago" [class.ok]="r.estado === 'RESUELTO'">{{ r.estado === 'EN_PROCESO' ? 'EN PROCESO' : r.estado }}</span></td>
+          <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirReclamo(r)">{{ r.estado === 'RESUELTO' ? 'Ver' : 'Atender' }}</button></td>
+        </tr>
+        } @empty {
+        <tr><td colspan="7" class="vacio">No hay hojas de reclamación.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  @if (pestana() === 'Monitoreo') {
   <div class="titulo-con-boton">
     <h2 class="subtitulo">Monitoreo de inactividad</h2>
     <button type="button" class="btn btn-primary btn-sm" [disabled]="ejecutando()" (click)="ejecutarMonitoreo()">
@@ -116,6 +194,9 @@
     </table>
   </div>
 
+  }
+
+  @if (pestana() === 'Documentos') {
   <div class="titulo-con-boton">
     <h2 class="subtitulo">Documentos que se piden a los herederos</h2>
     <button type="button" class="btn btn-primary btn-sm" (click)="nuevoRequisito()">+ Nuevo requisito</button>
@@ -145,6 +226,9 @@
     </table>
   </div>
 
+  }
+
+  @if (pestana() === 'Auditoría') {
   <h2 class="subtitulo">Auditoría</h2>
   <div class="tarjeta">
     <table class="tabla">
@@ -166,6 +250,7 @@
       </tbody>
     </table>
   </div>
+  }
   }
 </section>
 
@@ -231,4 +316,37 @@
       <button type="submit" class="btn btn-primary" [disabled]="fp.invalid">Guardar</button>
     </div>
   </form>
+</app-modal>
+
+<app-modal [titulo]="'Hoja ' + (reclamoAbierto()?.codigo ?? '')" [abierto]="!!reclamoAbierto()" [ancho]="true" (cerrar)="reclamoAbierto.set(null)">
+  @if (reclamoAbierto(); as r) {
+  <dl class="detalle-reclamo">
+    <div><dt>Tipo</dt><dd>{{ r.tipo === 'RECLAMO' ? 'Reclamo (disconformidad con el servicio)' : 'Queja (disconformidad con la atención)' }}</dd></div>
+    <div><dt>Consumidor</dt><dd>{{ r.nombres }} {{ r.apellidos }} · {{ r.tipoDocumento }} {{ r.documento }}</dd></div>
+    <div><dt>Contacto</dt><dd>{{ r.correo }}@if (r.telefono) { · {{ r.telefono }} } · {{ r.direccion }}</dd></div>
+    <div><dt>Registrado</dt><dd>{{ r.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}@if (r.estado !== 'RESUELTO') { · responder hasta el {{ r.fechaLimite | date:'dd/MM/yyyy' }} }</dd></div>
+    @if (r.monto !== null) { <div><dt>Monto reclamado</dt><dd>S/ {{ r.monto | number:'1.2-2' }}</dd></div> }
+    <div><dt>Detalle</dt><dd class="texto-largo">{{ r.detalle }}</dd></div>
+    <div><dt>Pedido del consumidor</dt><dd class="texto-largo">{{ r.pedido }}</dd></div>
+    @if (r.estado === 'RESUELTO') {
+    <div><dt>Respuesta ({{ r.fechaRespuesta | date:'dd/MM/yyyy HH:mm' }})</dt><dd class="texto-largo">{{ r.respuesta }}</dd></div>
+    }
+  </dl>
+
+  @if (mensajeReclamo()) { <p class="ok-form">{{ mensajeReclamo() }}</p> }
+
+  @if (r.estado !== 'RESUELTO') {
+  <form class="campos" #fr="ngForm" (ngSubmit)="responder(r)">
+    <label for="respuestaReclamo">Respuesta al consumidor (se envía a su correo)</label>
+    <textarea id="respuestaReclamo" name="respuestaReclamo" class="form-control" rows="5" required minlength="10" maxlength="2000" [(ngModel)]="respuesta"></textarea>
+    @if (errorReclamo()) { <p class="error-form">{{ errorReclamo() }}</p> }
+    <div class="botones-form">
+      @if (r.estado === 'REGISTRADO') {
+      <button type="button" class="btn btn-outline-secondary" (click)="atender(r)">Marcar en proceso</button>
+      }
+      <button type="submit" class="btn btn-primary" [disabled]="fr.invalid">Responder y cerrar</button>
+    </div>
+  </form>
+  }
+  }
 </app-modal>

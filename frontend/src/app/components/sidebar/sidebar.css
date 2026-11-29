@@ -93,16 +93,23 @@ nav a.activo {
   color: #fff;
 }
 
+/* Tablet y celular: barra superior con la marca y el usuario arriba, y todas las opciones visibles en varias filas */
 @media (max-width: 768px) {
   .sidebar {
     position: static;
     width: 100%;
     height: auto;
-    padding: 12px 0;
+    padding: 12px 0 0;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    overflow: visible;
   }
-  .marca { padding-bottom: 8px; }
-  nav { display: flex; flex: none; overflow-x: auto; }
-  nav a { white-space: nowrap; border-left: none; border-bottom: 4px solid transparent; padding: 10px 16px; }
+  .marca { flex: 1; padding: 0 16px 8px; }
+  .usuario { order: 1; padding: 0 16px 8px; gap: 8px; }
+  .avatar { width: 34px; height: 34px; font-size: 0.8125rem; }
+  .nombre-usuario { font-size: 0.875rem; }
+  nav { order: 2; flex: none; width: 100%; display: flex; flex-wrap: wrap; }
+  nav a { white-space: nowrap; border-left: none; border-bottom: 4px solid transparent; padding: 10px 14px; }
   nav a.activo { border-bottom-color: #C9962C; }
-  .usuario { display: none; }
 }
