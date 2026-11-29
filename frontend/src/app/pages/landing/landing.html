@@ -111,7 +111,18 @@
 <footer id="contacto" class="pie">
   <div>
     <h3>Contáctenos</h3>
-    <p>Correo: {{ contacto.correo }}<br>Teléfono: {{ contacto.telefono }}<br>Dirección: {{ contacto.direccion }}</p>
+    <p>
+      Correo: <a [href]="'mailto:' + contacto.correo">{{ contacto.correo }}</a><br>
+      Teléfono: <a [href]="telefonoEnlace">{{ contacto.telefono }}</a><br>
+      Soporte: <a [href]="'mailto:' + contacto.soporte">{{ contacto.soporte }}</a><br>
+      WhatsApp: <a [href]="contacto.whatsapp" target="_blank" rel="noopener">{{ contacto.telefonoSoporte }}</a><br>
+      Dirección: {{ contacto.direccion }}
+    </p>
+    <nav class="redes" aria-label="Redes sociales">
+      @for (r of redes; track r.nombre) {
+      <a [href]="r.url" target="_blank" rel="noopener" [attr.aria-label]="'LegadoSeguro en ' + r.nombre">{{ r.nombre }}</a>
+      }
+    </nav>
   </div>
   <div>
     <h3>LegadoSeguro</h3>
@@ -123,5 +134,5 @@
     <a routerLink="/privacidad">Política de privacidad</a>
     <a routerLink="/reclamaciones">Libro de reclamaciones</a>
   </nav>
-  <p class="derechos">© {{ anio }} LegadoSeguro. Todos los derechos reservados.</p>
+  <p class="derechos">© {{ anio }} {{ contacto.razonSocial }} · RUC {{ contacto.ruc }}. Todos los derechos reservados.</p>
 </footer>

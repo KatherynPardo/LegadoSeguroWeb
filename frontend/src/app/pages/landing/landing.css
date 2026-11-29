@@ -180,3 +180,7 @@
 .pie .legales a { color: #fff; font-weight: 600; }
 
 .pie .logo-pago { display: block; height: 30px; width: auto; margin-top: 12px; border-radius: 6px; }
+.pie p a { color: #fff; }
+.pie .redes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+.pie .redes a { padding: 4px 12px; border: 1px solid #4B5563; border-radius: 999px; color: #fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.pie .redes a:hover, .pie .redes a:focus-visible { border-color: #C9962C; color: #F3C969; }

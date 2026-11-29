@@ -111,7 +111,7 @@ export async function cambiarPlan(idPlan: number, idUsuario: number, ip: string 
 // ---------- Cobro de un plan de pago con Niubiz ----------
 
 // Versión de los términos y condiciones que se muestran antes de pagar (la misma que muestra el frontend)
-export const VERSION_TERMINOS = '1.0';
+export const VERSION_TERMINOS = '1.1';
 
 // Errores de regla de negocio: el controlador los convierte en 400, 404, 409 o 502
 export class ReglaPago extends Error {

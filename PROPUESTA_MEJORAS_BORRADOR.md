@@ -40,7 +40,7 @@
 
 **Qué es.** Las páginas legales que exige vender en línea. **Términos y condiciones** en español e inglés, que se muestran dentro de la compra, en la pantalla Suscripción, con una casilla de aceptación que hay que marcar antes de pagar; el backend también lo exige y deja constancia de la versión aceptada y de la IP. **Política de privacidad** según la Ley N.° 29733 (Congreso de la República del Perú, 2011) y un **libro de reclamaciones virtual** (Congreso de la República del Perú, 2010): una hoja de reclamo o queja que recibe un código (por ejemplo LR-2026-000001), se guarda en la base y se copia por correo cuando el envío de correos está configurado. Los tres están enlazados en el pie del landing.
 
-**Cómo está.** Funciona y se probó: el cobro se bloquea sin aceptar los términos (400) y se desbloquea al aceptarlos; el libro registra la hoja, valida los datos y responde 429 desde la cuarta hoja en un minuto; la accesibilidad de Lighthouse es 100 en las tres páginas. Desde el 29/11/2026 el administrador ve y responde las hojas en la pestaña **Reclamos** (con el plazo de 15 días hábiles y la respuesta por correo), y el comprobante de compra llega por correo con el PDF adjunto. Faltan la **revisión de un abogado** de los textos, y la razón social, el RUC y los datos reales de contacto.
+**Cómo está.** Funciona y se probó: el cobro se bloquea sin aceptar los términos (400) y se desbloquea al aceptarlos; el libro registra la hoja, valida los datos y responde 429 desde la cuarta hoja en un minuto; la accesibilidad de Lighthouse es 100 en las tres páginas. Desde el 29/11/2026 el administrador ve y responde las hojas en la pestaña **Reclamos** (con el plazo de 15 días hábiles y la respuesta por correo), y el comprobante de compra llega por correo con el PDF adjunto. Los datos de contacto y un RUC ficticio (20999999999, proyecto académico) ya figuran en los textos. Falta la **revisión de un abogado**.
 
 ![Captura real: términos y condiciones dentro de la pantalla Suscripción, con la casilla de aceptación](docs/capturas/mejora-12_suscripcion_terminos.png)
 
@@ -54,7 +54,7 @@
 
 **Qué es.** La página de inicio del sistema: qué es LegadoSeguro, cómo funciona, cómo protege los datos, los planes con su precio real y el contacto. Quien ya tiene sesión va directo a su dashboard.
 
-**Cómo está.** Funciona, es responsive y su accesibilidad es 100. Faltan el logo oficial de Visa y los datos reales de contacto.
+**Cómo está.** Funciona, es responsive y su accesibilidad es 100. Desde el 29/11/2026 el pie muestra el contacto de la marca (correo Gmail con alias, teléfono, soporte por WhatsApp y dirección), las redes sociales y el RUC ficticio del proyecto. Falta el logo oficial de Visa.
 
 ![Captura real: inicio del landing page](docs/capturas/mejora-1_landing_inicio.png)
 
@@ -117,6 +117,10 @@
 ### 3.3 M13 · Identidad de marca: redes sociales y correos institucionales
 
 **Qué es.** Un dominio propio, correos por función (soporte, contacto, privacidad, legal, facturación y otros) y perfiles en Facebook, Instagram, X, LinkedIn y TikTok con la identidad del sistema: azul y dorado, con turquesa, coral y crema como apoyos con una función. El coral es el único acento fuerte, solo para botones de acción, y se oscureció para que el texto blanco tenga buen contraste. Son bocetos de diseño: los nombres de usuario deben comprobarse en cada red.
+
+**Cómo está (29/11/2026).** Configurado sin costo: una cuenta Gmail de la marca (legadoseguroweb@gmail.com) con **alias "+"** por función (contacto, soporte, privacidad y facturación), que el sitio ya muestra; un correo de empresa con dominio propio requiere pagar el dominio y Google Workspace. Las redes usan el mismo nombre de usuario (legadoseguro.pe; en X, legadoseguro_pe) y el pie del landing ya enlaza a las cinco. La foto de perfil y las portadas de Facebook, LinkedIn y X están en `docs/marca/`, con la guía para abrir cada cuenta. La cuenta Gmail ya está creada; falta abrir las redes y comprobar que los nombres estén libres.
+
+![Captura real: pie del landing con el contacto, las redes y el RUC](docs/capturas/mejora-13_pie.png)
 
 ![Paleta de color de las redes sociales](docs/capturas/redes-7_paleta.png)
 

@@ -3961,6 +3961,34 @@ Verificación: Con `SMTP_HOST` vacío, la consola del backend muestra el correo 
 
 Para revisar la selfie del heredero se integró **MediaPipe Face Detector** (Google, 2026), un modelo de aprendizaje automático que corre dentro del navegador. Se instala con `npm install @mediapipe/tasks-vision` en el frontend y se carga solo al elegir una foto. La foto no se envía a ningún servicio externo: únicamente se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). Se probó con fotos de un animal, un rostro pequeño, uno descentrado, dos rostros y un retrato correcto (procedimiento 7.14.4). Si no hay internet, la revisión se omite y la foto no se bloquea.
 
+:::paso 8.6 Datos del comercio, correos de la marca y redes sociales (mejora M13)
+Objetivo: Mostrar en el sitio los datos de contacto que pide Niubiz (correo, teléfono y dirección), el RUC y las redes de la marca, desde un solo lugar.
+Acción:
+1. En `frontend/src/app/core/legal.ts`, completar `CONTACTO` (razón social, RUC, correos, teléfonos, WhatsApp y dirección) y `REDES`.
+2. En `backend/.env`, poner `COMERCIO_RUC=20999999999` (lo usan la boleta, la factura y su QR) y reiniciar el backend.
+3. Con la cuenta Gmail de la marca (legadoseguroweb@gmail.com), crear las redes siguiendo `docs/marca/LEEME.md`, con la foto de perfil y las portadas de esa carpeta.
+Comando:
+```
+// frontend/src/app/core/legal.ts (fragmento)
+const GMAIL = 'legadoseguroweb';
+const alias = (funcion: string) => `${GMAIL}+${funcion}@gmail.com`;
+export const CONTACTO = {
+  razonSocial: 'LegadoSeguro (proyecto académico UTP)',
+  ruc: '20999999999',
+  correo: alias('contacto'), soporte: alias('soporte'), privacidad: alias('privacidad'), facturacion: alias('facturacion'),
+  telefono: '986 644 464', telefonoSoporte: '943 637 680', whatsapp: 'https://wa.me/51943637680',
+  direccion: 'Lima, Perú'
+};
+```
+Explicación: Gmail gratuito solo da direcciones `@gmail.com`; un correo con dominio propio requiere comprarlo y un servicio de pago. Por eso se usa una sola cuenta de la marca con alias "+" por función: todo llega a la misma bandeja y se filtra por alias. El RUC es **ficticio** porque es un proyecto académico. Los términos pasaron a la versión 1.1 (la compra registra la versión aceptada) y ya no fijan el número de herederos de cada plan, que el administrador puede cambiar.
+Evidencia:
+![Pie de la página de inicio con el contacto, las redes y el RUC](docs/capturas/mejora-13_pie.png)
+Resultado esperado: El pie del landing, los términos y la política de privacidad muestran el contacto, las redes y el RUC; la boleta muestra el RUC.
+Error frecuente: La boleta sigue diciendo "R.U.C.: por definir".
+Solución: El backend lee el `.env` solo al arrancar: detenerlo y volver a ejecutar `npm run dev`.
+Verificación: En `/terminos`, la sección 11 muestra el RUC 20999999999, los dos teléfonos y el correo de contacto.
+:::
+
 ## 9. Dashboard y reportes
 
 El **dashboard** dice *cómo estoy y qué hago ahora*; los **reportes** analizan *lo que tengo*. Ambos leen los datos del propio usuario y no modifican nada.

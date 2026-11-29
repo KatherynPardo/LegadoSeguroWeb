@@ -2,7 +2,7 @@ import { Component, OnInit, computed, signal } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { Logo } from '../../components/logo/logo';
-import { CONTACTO } from '../../core/legal';
+import { CONTACTO, REDES } from '../../core/legal';
 import { SuscripcionService } from '../../services/suscripcion.service';
 import { Plan } from '../../models/suscripcion.model';
 
@@ -15,6 +15,8 @@ import { Plan } from '../../models/suscripcion.model';
 })
 export class Landing implements OnInit {
   contacto = CONTACTO; // se cambia en core/legal.ts
+  redes = REDES;
+  telefonoEnlace = `tel:+51${CONTACTO.telefono.replace(/\s/g, '')}`;
   anio = new Date().getFullYear();
   planes = signal<Plan[]>([]);
   // Se resalta el plan más completo (los planes llegan ordenados por precio)
