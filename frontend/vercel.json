@@ -3,7 +3,7 @@
   "framework": "angular",
   "outputDirectory": "dist/frontend/browser",
   "rewrites": [
-    { "source": "/api/:ruta*", "destination": "https://BACKEND.vercel.app/api/:ruta*" },
+    { "source": "/api/:ruta*", "destination": "https://legadoseguro-api.vercel.app/api/:ruta*" },
     { "source": "/((?!.*\.).*)", "destination": "/index.html" }
   ]
 }
