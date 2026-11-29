@@ -110,7 +110,7 @@ El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin 
 
 ## 8. Pendientes y mejoras (por prioridad)
 
-1. **Despliegue** (frontend en Vercel; backend en Render/Railway): cambiar `API_URL` en `frontend/src/app/core/api.config.ts`, `TRUST_PROXY=1`, variables de entorno en el servicio (nunca en el repositorio), revisar CORS. Completar la sección 12 del manual y la URL pública.
+1. **Despliegue: hecho** el 29/11/2026. Sitio https://legadoseguro.vercel.app y API https://legadoseguro-api.vercel.app (proyectos legadoseguro y legadoseguro-api del equipo LEGADOSEGURO en Vercel; ver sección 12 del manual). Las variables del backend están en Vercel, no en el repositorio.
 2. **Rotar claves** al desplegar: la contraseña de aplicación de Gmail y la contraseña de la base de Supabase se compartieron en el chat; poner un `JWT_SECRET` y `ENCRYPTION_KEY` propios de producción (cambiar `ENCRYPTION_KEY` invalida los datos ya cifrados: hay que descifrar y volver a cifrar).
 3. **Algo novedoso pedido por el docente:** ya hay visión por computador (revisión de la selfie). Quedó propuesto además un **asistente virtual** de orientación legal apoyado en la tabla `guia_legal` (sin enviar datos personales) y/o una **sugerencia inteligente de días de inactividad** a partir de `actividad_usuario`. Sin decidir.
 4. Cobro del plan Premium con **Culqi** (hoy responde 409) y portal del **validador externo**.

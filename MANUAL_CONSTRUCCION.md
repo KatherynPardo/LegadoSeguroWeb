@@ -967,7 +967,7 @@ Objetivo: Preparar la cuenta donde se publicará el frontend.
 Acción:
 1. Entrar a la página de Vercel y pulsar **Sign Up**.
 2. Elegir **Continue with GitHub**.
-Explicación: Vercel publica aplicaciones web a partir de un repositorio de GitHub (Vercel, 2026). La cuenta se crea ahora; el despliegue queda como mejora pendiente del proyecto.
+Explicación: Vercel publica aplicaciones web a partir de un repositorio de GitHub (Vercel, 2026). La cuenta se crea ahora; el despliegue se hace en la sección 12.
 Evidencia:
 ![Panel principal de Vercel](docs/capturas/2-2-3_vercel_cuenta.png)
 Resultado esperado: Se abre el panel de Vercel.
@@ -4228,20 +4228,109 @@ Tabla: Errores encontrados y cómo se solucionaron
 
 ## 12. Despliegue en Vercel
 
-> **ESTADO: PENDIENTE.** El sistema todavía **no está desplegado**: hoy funciona en `localhost`. Esta sección se completará al desplegar. Antes hay que decidir cómo se publica el backend, porque Vercel está pensado para el frontend y funciones sin estado: el backend Express (con su monitoreo cada hora) normalmente se aloja aparte (por ejemplo en Render o Railway).
+El sistema está publicado en Vercel en dos proyectos que salen del mismo repositorio de GitHub: el **backend** (Express como función serverless) y el **frontend** (Angular). Cada `git push` a `master` vuelve a desplegar los dos.
 
-Pasos previstos:
+Tabla: Direcciones públicas
+| Parte | Dirección |
+|---|---|
+| Sitio (frontend) | https://legadoseguro.vercel.app |
+| API (backend) | https://legadoseguro-api.vercel.app |
 
-1. Crear o ingresar a la cuenta de Vercel.
-2. Vincular GitHub.
-3. Importar el repositorio y elegir la carpeta `frontend`.
-4. Cambiar `API_URL` (`frontend/src/app/core/api.config.ts`) para que apunte al backend publicado.
-5. Configurar las variables de entorno del backend en su servicio de alojamiento (**no** en el repositorio).
-6. Poner `TRUST_PROXY=1` en las variables de entorno del backend para que la IP registrada sea la real (el código ya lo admite; ver el procedimiento 7.15.3).
-7. Ejecutar el despliegue y corregir errores de build.
-8. Verificar la URL pública.
+El navegador habla solo con el dominio del sitio: los pedidos a `/api/...` los reenvía Vercel al backend, así que no hay problemas de CORS. En Vercel el monitoreo de inactividad no puede correr cada hora como en local: lo dispara un cron diario (8:00 a. m. de Perú; el plan gratuito permite uno al día) y el botón **Ejecutar monitoreo ahora** del administrador.
 
-URL pública: *(pendiente)*
+:::paso 12.1 Preparar el backend y desplegarlo como función de Vercel
+Objetivo: Publicar la API Express sin cambiar su lógica.
+Acción:
+1. Crear `backend/api/index.ts`, que exporta la aplicación Express (Vercel la ejecuta como función), y `backend/vercel.json`, que envía todas las rutas a esa función y programa el cron.
+2. Agregar la ruta `GET /api/cron/monitoreo`, que solo responde si llega con la clave `CRON_SECRET` que envía Vercel; limitar CORS al dominio del sitio (`FRONTEND_URL`); hacer configurable el número de conexiones (`DB_POOL_MAX`); crear `backend/public/robots.txt` para que Vercel no publique el código fuente; incluir `api` en `tsconfig.json`.
+3. Hacer commit y `git push`.
+4. En Vercel: **Add New → Project**, conectar GitHub (**Install**, solo el repositorio LegadoSeguroWeb), elegir la fila **backend** con **Import single project**, nombre `legadoseguro-api`, Root Directory `backend`, preset **Other**.
+5. En **Environment Variables**, pegar el contenido de `backend/.env` y ajustar: `DATABASE_URL` con el *Transaction pooler* de Supabase (puerto 6543), `DB_POOL_MAX=3`, `TRUST_PROXY=1`, `CRON_SECRET` (clave al azar), `API_PUBLIC_URL=https://legadoseguro-api.vercel.app` y `FRONTEND_URL=https://legadoseguro.vercel.app`. `ENCRYPTION_KEY` debe ser la misma que en local. Pulsar **Deploy**.
+Comando:
+```
+// backend/api/index.ts
+import app from '../src/app';
+export default app;
+
+// backend/vercel.json
+{
+  "rewrites": [{ "source": "/(.*)", "destination": "/api" }],
+  "crons": [{ "path": "/api/cron/monitoreo", "schedule": "0 13 * * *" }]
+}
+
+# Clave al azar para CRON_SECRET (terminal)
+node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
+```
+Explicación: En local se sigue usando `src/server.ts` (`npm run dev`), que enciende el servidor y programa el monitoreo cada hora; en Vercel no hay un servidor encendido todo el tiempo, sino una función que se ejecuta con cada pedido. Por eso el monitoreo pasa a un cron. Con muchas instancias a la vez conviene pocas conexiones por instancia y el *pooler* de transacciones de Supabase. Las variables se guardan en Vercel y nunca en el repositorio.
+Evidencia:
+![La API publicada responde con la hora de la base de datos](docs/capturas/12-3_api_salud.png)
+Resultado esperado: `https://legadoseguro-api.vercel.app/api/salud` responde `{"estado":"ok", "horaBaseDeDatos": ...}`.
+Error frecuente: La página dice "This page is unavailable" y el registro (**VIEW LOGS**) muestra `Error [ERR_REQUIRE_ESM]: require() of ES Module .../fontkit/dist/node/index.js from .../pdfkit/js/pdfkit.js not supported`.
+Solución: `pdfkit` 0.21 carga librerías que solo vienen como módulos ES y el cargador de funciones de Vercel no lo permite (en la computadora funciona porque Node 24 sí). Se instaló `pdfkit@0.17.2 --save-exact`, cuyas dependencias traen versión CommonJS; se comprobó en local con `node --no-experimental-require-module`, que imita a Vercel.
+Verificación: `/api/salud` responde 200; `/api/cron/monitoreo` sin la clave responde 401; `/src/app.ts`, `/package.json` y `/.env` responden 404 (el código no queda expuesto).
+:::
+
+:::paso 12.2 Desplegar el frontend y conectarlo con el backend
+Objetivo: Publicar Angular y que sus pedidos lleguen al backend publicado.
+Acción:
+1. En `frontend/src/app/core/api.config.ts`, usar `http://localhost:5000/api` en la computadora y `/api` en cualquier otro dominio.
+2. Crear `frontend/vercel.json` con el reenvío de `/api` al backend y la regla que devuelve `index.html` para las rutas de Angular.
+3. Hacer commit y `git push`.
+4. En Vercel, importar de nuevo el repositorio y elegir la fila **frontend** (preset Angular), Root Directory `frontend`, sin variables. Pulsar **Deploy**.
+5. En el proyecto del backend, poner `FRONTEND_URL` con la dirección del sitio y volver a desplegar (**Deployments → ⋯ → Redeploy**).
+Comando:
+```
+// frontend/src/app/core/api.config.ts
+const enLocal = ['localhost', '127.0.0.1'].includes(location.hostname);
+export const API_URL = enLocal ? 'http://localhost:5000/api' : '/api';
+
+// frontend/vercel.json
+{
+  "framework": "angular",
+  "outputDirectory": "dist/frontend/browser",
+  "rewrites": [
+    { "source": "/api/:ruta*", "destination": "https://legadoseguro-api.vercel.app/api/:ruta*" },
+    { "source": "/(.*)", "destination": "/index.html" }
+  ]
+}
+```
+Explicación: Vercel sirve primero los archivos que existen (JavaScript, CSS, imágenes); lo demás pasa por las reglas en orden: `/api/...` va al backend y el resto a `index.html`, para que funcionen las direcciones directas como `/portal` o `/terminos`. `FRONTEND_URL` la usan CORS, los enlaces de los correos ("sigo aquí", el validador), el regreso desde Niubiz y el QR de la tarjeta de emergencia.
+Evidencia:
+![Sitio publicado en Vercel](docs/capturas/12-1_sitio_publicado.png)
+![Planes cargados desde la base, en el sitio publicado](docs/capturas/12-2_planes_publicado.png)
+Resultado esperado: `https://legadoseguro.vercel.app` muestra la página de inicio con los tres planes leídos de la base.
+Error frecuente: Vercel rechaza `vercel.json` por ser un JSON inválido.
+Solución: Una barra invertida sin escapar dentro de una regla rompe el JSON; se usó la regla estándar `/(.*)`, que no necesita barras. Comprobar con `node -e "JSON.parse(require('fs').readFileSync('frontend/vercel.json','utf8'))"`.
+Verificación: `/`, `/portal`, `/terminos`, `/validador` y `/sigo-aqui` responden 200; `/api/salud` a través del sitio responde 200; la consola del navegador no muestra errores y el asistente responde desde el sitio.
+:::
+
+:::paso 12.3 Verificar el sistema publicado
+Objetivo: Confirmar que el sitio y la API publicados funcionan juntos y de forma segura.
+Acción: Revisar las rutas del sitio, la API y los permisos; iniciar sesión como propietario y como administrador; opcionalmente, hacer un pago de prueba en Suscripción con las tarjetas de prueba de Niubiz.
+Comando:
+```
+curl -s https://legadoseguro-api.vercel.app/api/salud
+curl -s -o /dev/null -w "%{http_code}\n" https://legadoseguro-api.vercel.app/api/cron/monitoreo
+curl -s -D - -o /dev/null -H "Origin: https://legadoseguro.vercel.app" https://legadoseguro-api.vercel.app/api/planes
+```
+Explicación: Con `FRONTEND_URL` aplicada, el backend devuelve la cabecera CORS solo para el sitio propio; un dominio ajeno no la recibe. El inicio de sesión y el pago los hace la autora en el sitio publicado.
+Evidencia:
+resultado: Comprobación del 29/11/2026
+```resultado
+/api/salud                          200 {"estado":"ok", ...}
+/api/planes                         200 (Básico, Premium, Familiar)
+/api/cron/monitoreo                 401 sin la clave
+/src/app.ts, /package.json, /.env   404
+Access-Control-Allow-Origin: https://legadoseguro.vercel.app   (un sitio ajeno no la recibe)
+sitio: /, /portal, /terminos, /login, /validador, /sigo-aqui -> 200; /api/salud a través del sitio -> 200
+```
+Resultado esperado: Todo responde como en local.
+Error frecuente: Los correos llevan enlaces a `localhost` o el navegador bloquea los pedidos por CORS.
+Solución: Falta `FRONTEND_URL` en el backend o no se volvió a desplegar después de cambiarla (las variables se aplican al desplegar).
+Verificación: Después de un `git push`, los dos proyectos muestran **Ready** en **Deployments**.
+:::
+
+**Pendiente:** cambiar la contraseña de la base de Supabase, la contraseña de aplicación de Gmail y las contraseñas de los usuarios de prueba, porque se compartieron durante el desarrollo; y un dominio propio (por ejemplo `legadoseguro.pe`), que se agrega en **Settings → Domains** de cada proyecto.
 
 
 ## 13. Puesta en marcha
@@ -4274,7 +4363,7 @@ Tabla: Comprobaciones de la puesta en marcha
 | Registros, consultas, modificaciones y eliminaciones | Activos y herederos (crear, editar, eliminar) | Verificado |
 | Dashboard y reportes | Muestran datos reales | Verificado (ver la sección 9) |
 | Pagos o servicios externos | Consulta de DNI y correos funcionan; Niubiz probado en el ambiente de pruebas (aprobado y denegado); cobro real pendiente | Parcial |
-| Acceso desde Internet | **Pendiente** (depende del despliegue, sección 12) | Pendiente |
+| Acceso desde Internet | https://legadoseguro.vercel.app (sección 12) | Aprobado |
 
 
 ## 14. Manual de usuario
@@ -4419,11 +4508,11 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 
 **Resultados obtenidos.** Módulos terminados: login, registro con verificación, recuperación de contraseña, activos (con bancos, montos cifrados e historial), herederos (con verificación y límite de plan), reglas de liberación, procesos con monitoreo automático, checklist de documentos con portal del heredero, suscripción, dashboard, reportes, historial, administración y perfil. Base de datos de **33 tablas** con 22 migraciones documentadas.
 
-- **URL pública:** pendiente de despliegue.
+- **URL pública:** https://legadoseguro.vercel.app (API: https://legadoseguro-api.vercel.app).
 - **GitHub:** https://github.com/KatherynPardo/LegadoSeguroWeb
 
 **Limitaciones**
-- No está desplegado públicamente.
+- Publicado en el plan gratuito de Vercel: el monitoreo automático corre una vez al día (en local, cada hora) y no hay dominio propio.
 - El cobro con Niubiz se probó solo en el ambiente de pruebas; el cobro real requiere afiliación y certificación.
 - El heredero puede retirar su consentimiento y eliminar su foto mientras el legado no se libere (si ya confirmó, su confirmación se anula). Después de la liberación, la foto se conserva como evidencia de la entrega.
 - La selfie del heredero se guarda como evidencia, pero no se compara automáticamente con su DNI. La pantalla solo revisa que haya un rostro bien encuadrado, y esa revisión depende de descargar el modelo por internet; no la valida el backend.
