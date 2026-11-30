@@ -29,14 +29,14 @@
 
 .cabecera h2 {
   margin: 0;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
 .x {
   background: none;
   border: none;
-  font-size: 1.75rem;
+  font-size: var(--fs-2xl);
   line-height: 1;
   color: var(--tx-suave);
   cursor: pointer;

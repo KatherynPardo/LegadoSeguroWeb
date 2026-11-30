@@ -2,7 +2,7 @@
 .decision {
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   background: var(--bg-aviso);
   color: var(--tx-aviso);
@@ -26,7 +26,7 @@
 }
 
 .datos-proceso dt {
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
@@ -35,7 +35,7 @@
 }
 
 .subtitulo-val {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   margin: 8px 0;
 }
@@ -50,7 +50,7 @@
 
 .entrega-val span {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 

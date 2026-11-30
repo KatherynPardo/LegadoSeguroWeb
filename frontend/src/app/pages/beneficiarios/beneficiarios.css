@@ -1,7 +1,7 @@
 
 .aviso-dni {
   margin: 6px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
@@ -49,7 +49,7 @@
   border-radius: 50%;
   background: #1A4E8A;
   color: #fff;
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -62,7 +62,7 @@
 
 .nombre-persona {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
@@ -74,7 +74,7 @@
 .dato {
   margin: 0 0 4px;
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   overflow-wrap: anywhere;
 }
 
@@ -91,7 +91,7 @@
   white-space: nowrap;
   padding: 4px 10px;
   border-radius: 999px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -148,7 +148,7 @@
 }
 
 .medidor {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
   min-width: 220px;
 }
@@ -185,7 +185,7 @@
   border-radius: 50%;
   background: var(--bg-aviso);
   color: var(--lg-dorado);
-  font-size: 1.75rem;
+  font-size: var(--fs-2xl);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -193,7 +193,7 @@
 
 .plan-aviso h3 {
   margin: 0 0 8px;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -246,7 +246,7 @@
 
 .doc-desc {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .oblig {
@@ -256,7 +256,7 @@
   background: var(--bg-aviso);
   border-radius: 999px;
   color: var(--tx-aviso);
-  font-size: 0.6875rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 

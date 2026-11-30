@@ -33,13 +33,13 @@
   align-items: center;
   gap: 10px;
   color: #fff;
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   text-decoration: none;
 }
 
 .enlaces { display: flex; gap: 22px; margin-left: auto; }
-.enlaces a { color: rgba(255, 255, 255, 0.9); font-size: 0.875rem; text-decoration: none; }
+.enlaces a { color: rgba(255, 255, 255, 0.9); font-size: var(--fs-sm); text-decoration: none; }
 .enlaces a:hover { color: var(--dorado-luz); }
 
 .entrar {
@@ -47,7 +47,7 @@
   background: var(--bg-card);
   border-radius: 8px;
   color: var(--azul-tx);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   text-decoration: none;
 }
@@ -58,7 +58,7 @@
   padding: 11px 24px;
   border: 2px solid transparent;
   border-radius: 10px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   text-decoration: none;
   transition: transform 0.15s, background 0.15s;
@@ -80,9 +80,9 @@
   background: linear-gradient(135deg, var(--fondo) 0%, var(--crema) 100%);
 }
 
-.etiqueta { margin: 0 0 8px; color: var(--dorado); font-size: 0.8125rem; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
-.portada h1 { margin: 0 0 16px; color: var(--azul-tx); font-size: 2.5rem; font-weight: 800; line-height: 1.15; }
-.bajada { margin: 0 0 28px; color: var(--tx-suave); font-size: 1.125rem; line-height: 1.6; }
+.etiqueta { margin: 0 0 8px; color: var(--dorado); font-size: var(--fs-sm); font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.portada h1 { margin: 0 0 16px; color: var(--azul-tx); font-size: var(--fs-4xl); font-weight: 800; line-height: 1.15; }
+.bajada { margin: 0 0 28px; color: var(--tx-suave); font-size: var(--fs-md); line-height: 1.6; }
 .botones { display: flex; flex-wrap: wrap; gap: 12px; }
 
 .ejemplo {
@@ -93,8 +93,8 @@
   box-shadow: 0 8px 24px rgba(15, 35, 80, 0.08);
 }
 
-.ejemplo-titulo { display: flex; justify-content: space-between; margin: 0 0 14px; color: var(--tx-suave); font-size: 0.875rem; }
-.ejemplo-titulo span { padding: 1px 10px; background: var(--crema); border-radius: 999px; color: var(--tx-aviso); font-size: 0.75rem; font-weight: 600; }
+.ejemplo-titulo { display: flex; justify-content: space-between; margin: 0 0 14px; color: var(--tx-suave); font-size: var(--fs-sm); }
+.ejemplo-titulo span { padding: 1px 10px; background: var(--crema); border-radius: 999px; color: var(--tx-aviso); font-size: var(--fs-xs); font-weight: 600; }
 .ejemplo-cuerpo { display: flex; align-items: center; gap: 22px; }
 
 .anillo {
@@ -110,7 +110,7 @@
 }
 
 .anillo::before { content: ''; position: absolute; inset: 10px; border-radius: 50%; background: var(--bg-card); }
-.anillo span { position: relative; color: var(--azul-tx); font-size: 1.625rem; font-weight: 700; }
+.anillo span { position: relative; color: var(--azul-tx); font-size: var(--fs-xl); font-weight: 700; }
 
 .ejemplo ul { list-style: none; margin: 0; padding: 0; line-height: 2; color: var(--tx-suave); }
 .ejemplo li { display: flex; align-items: center; gap: 8px; }
@@ -118,7 +118,7 @@
 /* ===== Secciones ===== */
 .seccion { padding: 56px 40px; }
 .seccion.blanca { background: var(--bg-card); }
-.seccion h2, .llamado h2 { margin: 0 0 28px; text-align: center; color: var(--azul-tx); font-size: 1.75rem; font-weight: 700; }
+.seccion h2, .llamado h2 { margin: 0 0 28px; text-align: center; color: var(--azul-tx); font-size: var(--fs-2xl); font-weight: 700; }
 
 .rejilla { display: grid; gap: 18px; max-width: 1000px; margin: 0 auto; }
 .rejilla.tres { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -133,13 +133,13 @@
 
 .seccion:not(.blanca) .seguro { box-shadow: 0 2px 6px rgba(15, 35, 80, 0.05); }
 .paso { text-align: center; background: var(--fondo); }
-.paso h3 { margin: 10px 0 6px; font-size: 1.125rem; font-weight: 700; color: var(--azul-tx); }
+.paso h3 { margin: 10px 0 6px; font-size: var(--fs-md); font-weight: 700; color: var(--azul-tx); }
 .paso p { margin: 0; color: var(--tx-2); }
 .seguro { display: flex; align-items: center; gap: 16px; font-weight: 500; }
 
-.plan h3 { margin: 0; font-size: 1.125rem; font-weight: 700; }
-.plan .precio { margin: 4px 0 8px; color: var(--azul-tx); font-size: 1.75rem; font-weight: 800; }
-.plan .precio small { color: var(--tx-suave); font-size: 0.875rem; font-weight: 400; }
+.plan h3 { margin: 0; font-size: var(--fs-md); font-weight: 700; }
+.plan .precio { margin: 4px 0 8px; color: var(--azul-tx); font-size: var(--fs-2xl); font-weight: 800; }
+.plan .precio small { color: var(--tx-suave); font-size: var(--fs-sm); font-weight: 400; }
 .plan .detalle { margin: 0 0 18px; color: var(--tx-suave); }
 .plan.destacado { border: 2px solid var(--dorado); background: var(--crema); }
 .nota { margin: 22px auto 0; max-width: 700px; text-align: center; color: var(--tx-suave); }
@@ -156,10 +156,10 @@
   padding: 36px 40px 20px;
   background: #1F2937;
   color: #D1D5DB;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
-.pie h3 { margin: 0 0 8px; color: #fff; font-size: 1rem; font-weight: 700; }
+.pie h3 { margin: 0 0 8px; color: #fff; font-size: var(--fs-base); font-weight: 700; }
 .pie p { margin: 0; line-height: 1.7; }
 .pie .derechos { grid-column: 1 / -1; padding-top: 16px; border-top: 1px solid #374151; text-align: center; color: #9CA3AF; }
 
@@ -169,8 +169,8 @@
   .enlaces { display: none; }
   .entrar { margin-left: auto; }
   .portada { grid-template-columns: 1fr; padding: 40px 16px; gap: 28px; }
-  .portada h1 { font-size: 1.875rem; }
-  .bajada { font-size: 1rem; }
+  .portada h1 { font-size: var(--fs-2xl); }
+  .bajada { font-size: var(--fs-base); }
   .seccion, .llamado { padding: 40px 16px; }
   .rejilla.tres, .rejilla.dos, .pie { grid-template-columns: 1fr; }
   .pie { padding: 28px 16px 16px; }
@@ -182,5 +182,5 @@
 .pie .logo-pago { display: block; height: 30px; width: auto; margin-top: 12px; border-radius: 6px; }
 .pie p a { color: #fff; }
 .pie .redes { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.pie .redes a { padding: 4px 12px; border: 1px solid #4B5563; border-radius: 999px; color: #fff; font-size: 0.875rem; font-weight: 600; text-decoration: none; }
+.pie .redes a { padding: 4px 12px; border: 1px solid #4B5563; border-radius: 999px; color: #fff; font-size: var(--fs-sm); font-weight: 600; text-decoration: none; }
 .pie .redes a:hover, .pie .redes a:focus-visible { border-color: #C9962C; color: #F3C969; }

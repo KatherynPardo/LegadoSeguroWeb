@@ -17,13 +17,13 @@
 }
 
 .numero {
-  font-size: 2.25rem;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   line-height: 1.1;
 }
 
 .numero.chica {
-  font-size: 1.625rem;
+  font-size: var(--fs-xl);
 }
 
 .azul { color: var(--azul-tx); }
@@ -33,7 +33,7 @@
 
 .etiqueta {
   color: var(--tx-suave);
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
 }
 
 .dos-columnas {
@@ -43,7 +43,7 @@
 }
 
 .subtitulo {
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   margin: 0 0 16px;
 }

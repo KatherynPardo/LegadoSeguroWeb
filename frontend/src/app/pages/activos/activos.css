@@ -22,7 +22,7 @@
 
 .banco {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--tx-suave);
 }
@@ -49,13 +49,13 @@
 
 .ayuda-campo {
   margin: 4px 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
 .ayuda {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .form-check {
@@ -69,7 +69,7 @@
 
 .nota-sens {
   margin: 6px 0 0;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 

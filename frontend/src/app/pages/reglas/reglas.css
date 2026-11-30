@@ -6,7 +6,7 @@
 }
 
 .titulo {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   margin: 0 0 4px;
 }
@@ -20,7 +20,7 @@ label {
 .ayuda {
   display: block;
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   margin: 2px 0 8px;
 }
@@ -98,7 +98,7 @@ label {
   border-radius: 50%;
   background: #1A4E8A;
   color: #fff;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -115,7 +115,7 @@ label {
 .pasos span:not(.num) {
   display: block;
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 @media (max-width: 992px) {
@@ -144,7 +144,7 @@ label {
   background: var(--bg-card);
   border: 1px solid var(--borde);
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-2);
   cursor: pointer;
 }
@@ -179,7 +179,7 @@ label {
 .equivalencia {
   margin-left: auto;
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 /* Datos del validador externo */
@@ -196,7 +196,7 @@ label {
   width: auto;
   margin: 0;
   padding: 0 6px;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
 }
 

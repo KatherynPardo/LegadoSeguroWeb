@@ -30,6 +30,51 @@
   --tx-aviso: #8A5A12;
   --tx-error: #9B2C2C;
   --borde: #D9D9D9;
+
+  /* Escala tipográfica única del sistema (en rem, así crece con el control de tamaño de accesibilidad).
+     Ningún texto baja de 13 px; el texto de lectura es de 16 px. */
+  --fs-xs: 0.8125rem;   /* 13 px: insignias, contadores, títulos de columna */
+  --fs-sm: 0.875rem;    /* 14 px: textos secundarios, ayudas, etiquetas de datos */
+  --fs-base: 1rem;      /* 16 px: texto normal, campos y botones */
+  --fs-md: 1.125rem;    /* 18 px: títulos de tarjetas y modales pequeños */
+  --fs-lg: 1.25rem;     /* 20 px: subtítulos de sección y títulos de modal */
+  --fs-xl: 1.5rem;      /* 24 px: título de cada pantalla, cifras destacadas */
+  --fs-2xl: 1.875rem;   /* 30 px: títulos grandes */
+  --fs-3xl: 2.25rem;    /* 36 px: portada */
+  --fs-4xl: 2.5rem;     /* 40 px: titular principal de la portada */
+}
+
+/* Texto base: tamaño y altura de línea cómodos para leer */
+body {
+  font-size: var(--fs-base);
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+h1, h2, h3, h4 { line-height: 1.25; }
+.campos label, .form-label { font-size: var(--fs-sm); font-weight: 600; }
+/* Pares "dato: valor" de los detalles (modales y fichas) */
+dt { font-size: var(--fs-sm); font-weight: 600; color: var(--tx-suave); }
+dd { font-size: var(--fs-base); }
+.form-control, .form-select, input, select, textarea { font-size: var(--fs-base); }
+.btn { font-size: var(--fs-base); font-weight: 600; }
+.btn-sm { font-size: var(--fs-sm); }
+small, .small { font-size: var(--fs-sm); }
+
+/* Botón deshabilitado: se nota que no está disponible, pero su texto se sigue leyendo */
+.btn:disabled,
+.btn.disabled {
+  opacity: 0.6;
+}
+
+/* En el celular la letra no se achica: solo se ajustan los títulos grandes */
+@media (max-width: 640px) {
+  :root {
+    --fs-2xl: 1.625rem;
+    --fs-3xl: 1.875rem;
+    --fs-4xl: 2.125rem;
+  }
+  .barra h1 { font-size: var(--fs-xl); }
 }
 
 /* ===== Accesibilidad: modo oscuro, alto contraste y navegación por teclado (ver AccesibilidadService) ===== */
@@ -113,7 +158,7 @@
 
 .barra h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 
@@ -142,7 +187,7 @@
 
 .tabla th {
   text-align: left;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   text-transform: uppercase;
   color: var(--tx-suave);
   padding: 12px 0;
@@ -238,7 +283,7 @@
     content: attr(data-label);
     display: block;
     margin-bottom: 2px;
-    font-size: 0.6875rem;
+    font-size: var(--fs-xs);
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -326,7 +371,7 @@
   margin-top: 1.5rem;
   color: rgba(255, 255, 255, 0.85);
   text-decoration: none;
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
 }
 .volver-inicio:hover { text-decoration: underline; }
 .panel-azul .marca-enlace { align-self: flex-start; }
@@ -362,6 +407,6 @@
   border-left: 3px solid #C9962C;
   background: rgba(201, 150, 44, 0.1);
   border-radius: 6px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   line-height: 1.45;
 }

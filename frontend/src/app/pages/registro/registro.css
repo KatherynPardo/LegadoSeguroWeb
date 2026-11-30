@@ -25,7 +25,7 @@
 
 .aviso {
   margin: -12px 0 20px;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 

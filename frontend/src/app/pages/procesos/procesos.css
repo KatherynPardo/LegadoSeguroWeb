@@ -11,14 +11,14 @@
 }
 
 .titulo {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   margin: 0;
 }
 
 .ayuda {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   margin: 4px 0 0;
 }
 
@@ -31,7 +31,7 @@
 .estado-proceso {
   padding: 4px 12px;
   border-radius: 999px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   background: var(--bg-aviso);
   color: var(--tx-aviso);
@@ -51,18 +51,18 @@
 
 .metricas strong {
   display: block;
-  font-size: 1.375rem;
+  font-size: var(--fs-lg);
   color: var(--azul-tx);
 }
 
 .metricas span {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 /* Detalle (modal) */
 .seccion {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   margin: 24px 0 8px;
 }

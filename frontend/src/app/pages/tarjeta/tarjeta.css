@@ -23,18 +23,18 @@
 
 .hoja-cabecera strong {
   display: block;
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   color: #1A4E8A;
 }
 
 .hoja-cabecera span {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: #5F6673;
 }
 
 .titular {
   margin: 18px 0;
-  font-size: 1.0625rem;
+  font-size: var(--fs-md);
 }
 
 .cuerpo {
@@ -48,7 +48,7 @@
 }
 
 .pasos h2 {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   color: #1A4E8A;
 }
@@ -58,7 +58,7 @@
 }
 
 .designados {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: #5F6673;
 }
 
@@ -68,7 +68,7 @@
 }
 
 .qr figcaption {
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: #5F6673;
 }
 
@@ -76,7 +76,7 @@
   margin: 18px 0 0;
   padding-top: 12px;
   border-top: 1px solid #D9D9D9;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: #5F6673;
 }
 

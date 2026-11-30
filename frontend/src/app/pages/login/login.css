@@ -19,13 +19,13 @@
 }
 
 .panel-azul h1 {
-  font-size: 2.25rem;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   margin: 0 0 24px;
 }
 
 .lema {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   line-height: 1.6;
   color: rgba(255, 255, 255, 0.85);
   max-width: 400px;
@@ -39,7 +39,7 @@
 
 .beneficios li {
   margin-bottom: 20px;
-  font-size: 1.0625rem;
+  font-size: var(--fs-md);
 }
 
 .beneficios li::before {
@@ -50,7 +50,7 @@
 
 .pie {
   margin-top: auto;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: rgba(255, 255, 255, 0.7);
 }
 
@@ -70,14 +70,14 @@ form {
 }
 
 form h2 {
-  font-size: 2rem;
+  font-size: var(--fs-3xl);
   font-weight: 700;
   margin: 0 0 8px;
 }
 
 .subtitulo {
   color: var(--tx-suave);
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   margin-bottom: 32px;
 }
 
@@ -95,7 +95,7 @@ input {
   background: var(--bg-suave);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 input:focus {
@@ -114,7 +114,7 @@ input:focus {
   height: 56px;
   background: #1A4E8A;
   color: #fff;
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   border: none;
   border-radius: 8px;

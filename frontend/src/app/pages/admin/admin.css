@@ -4,7 +4,7 @@
 }
 
 .subtitulo {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   margin: 32px 0 12px;
 }
@@ -23,7 +23,7 @@
 .nota-tipos {
   margin: 0 0 8px;
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 /* Monitoreo de inactividad */
@@ -36,18 +36,18 @@
 
 .resumen-monitoreo strong {
   display: block;
-  font-size: 1.625rem;
+  font-size: var(--fs-xl);
   color: var(--azul-tx);
 }
 
 .resumen-monitoreo span {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .correo-chico {
   display: block;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 400;
   color: var(--tx-suave);
 }
@@ -108,7 +108,7 @@
   border-radius: 10px;
   background: var(--tx-error);
   color: var(--bg-card);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
 }
 
 /* Pagos y reclamos */
@@ -120,7 +120,7 @@
   display: inline-block;
   padding: 2px 8px;
   border-radius: 10px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 700;
   background: var(--bg-suave);
   color: var(--tx-suave);
@@ -143,7 +143,7 @@
 }
 
 .detalle-reclamo dt {
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 

@@ -6,7 +6,7 @@
 }
 
 .titulo {
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   margin: 0;
 }

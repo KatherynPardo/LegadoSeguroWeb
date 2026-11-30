@@ -11,11 +11,11 @@
   background: var(--bg-info);
 }
 .texto { display: flex; flex-direction: column; gap: 2px; flex: 1 1 320px; }
-.texto span { font-size: 0.875rem; color: var(--tx-suave); }
+.texto span { font-size: var(--fs-sm); color: var(--tx-suave); }
 .texto .ok { color: var(--lg-exito); font-weight: 600; }
 .texto .mal { color: var(--tx-error); font-weight: 600; }
 .botones { display: flex; flex-wrap: wrap; gap: 8px; }
-button { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: 0.875rem; cursor: pointer; }
+button { padding: 8px 14px; border-radius: 8px; font-weight: 600; font-size: var(--fs-sm); cursor: pointer; }
 .pri { background: #1A4E8A; color: #fff; border: none; }
 .sec { background: var(--bg-card); color: var(--tx); border: 1px solid var(--borde); }
 button:disabled { opacity: 0.6; cursor: not-allowed; }

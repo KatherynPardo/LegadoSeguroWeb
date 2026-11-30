@@ -1,5 +1,5 @@
 .subtitulo {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
   margin: 28px 0 12px;
 }
@@ -20,7 +20,7 @@
 .ayuda {
   margin: 0 0 8px;
   color: var(--tx-suave);
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
 }
 
 .tipo-mensaje {
@@ -34,7 +34,7 @@
 }
 
 .contador-texto {
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
@@ -47,7 +47,7 @@
 }
 
 .titulo-lista {
-  font-size: 1rem;
+  font-size: var(--fs-base);
   font-weight: 700;
   margin: 0 0 8px;
 }
@@ -63,7 +63,7 @@
 
 .fila-lista span {
   display: block;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
@@ -74,7 +74,7 @@
 
 .nota-cifrado {
   margin-top: 12px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
 }
 
 .audio-ancho {
@@ -107,7 +107,7 @@
 }
 
 .partes h2 {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -126,7 +126,7 @@
 .parte code {
   display: block;
   margin-top: 6px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
   word-break: break-all;
   color: var(--tx);
 }

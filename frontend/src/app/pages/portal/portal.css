@@ -13,7 +13,7 @@
 }
 
 .marca {
-  font-size: 1.25rem;
+  font-size: var(--fs-lg);
   font-weight: 700;
 }
 
@@ -56,7 +56,7 @@
 
 h1 {
   margin: 0 0 8px;
-  font-size: 1.625rem;
+  font-size: var(--fs-xl);
   font-weight: 700;
 }
 
@@ -79,7 +79,7 @@ input[name='codigo'] {
   background: var(--bg-suave);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: var(--fs-base);
 }
 
 input:focus {
@@ -93,7 +93,7 @@ input:focus {
   margin-top: 24px;
   background: #1A4E8A;
   color: #fff;
-  font-size: 1.0625rem;
+  font-size: var(--fs-md);
   font-weight: 600;
   border: none;
   border-radius: 8px;
@@ -108,7 +108,7 @@ input:focus {
 .enlace {
   margin: 20px 0 0;
   text-align: center;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .enlace a {
@@ -159,12 +159,12 @@ input:focus {
 
 .lista-cabecera h2 {
   margin: 0 0 4px;
-  font-size: 1.1875rem;
+  font-size: var(--fs-md);
   font-weight: 700;
 }
 
 .porcentaje {
-  font-size: 1.75rem;
+  font-size: var(--fs-2xl);
   font-weight: 700;
   color: var(--azul-tx);
 }
@@ -210,7 +210,7 @@ input:focus {
 
 .doc-texto span {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .doc-texto .donde {
@@ -230,7 +230,7 @@ input:focus {
   background: var(--bg-aviso);
   border-radius: 999px;
   color: var(--tx-aviso);
-  font-size: 0.6875rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
 }
 
@@ -251,7 +251,7 @@ input:focus {
 
 .ayuda-aviso {
   margin: 8px 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--lg-texto-suave, var(--tx-suave));
 }
 
@@ -264,7 +264,7 @@ input:focus {
 
 .reporte-estado {
   margin: 0 0 8px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
   color: var(--tx-2);
 }
 
@@ -300,7 +300,7 @@ input:focus {
   background: var(--bg-suave);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 1rem;
+  font-size: var(--fs-base);
   color: var(--tx);
 }
 

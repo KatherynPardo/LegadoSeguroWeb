@@ -49,7 +49,7 @@
 
 .portada h2 {
   margin: 6px 0 10px;
-  font-size: 1.875rem;
+  font-size: var(--fs-2xl);
   font-weight: 700;
 }
 
@@ -96,13 +96,13 @@
 }
 
 .medidor-centro strong {
-  font-size: 2.5rem;
+  font-size: var(--fs-4xl);
   line-height: 1;
 }
 
 .medidor-centro span {
   margin-top: 4px;
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   color: rgba(255, 255, 255, 0.8);
 }
 
@@ -132,7 +132,7 @@
 }
 
 .numero {
-  font-size: 2.5rem;
+  font-size: var(--fs-4xl);
   font-weight: 700;
   line-height: 1;
 }
@@ -144,7 +144,7 @@
 
 .etiqueta {
   color: var(--tx-suave);
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
 }
 
 /* ---- Dos columnas ---- */
@@ -156,7 +156,7 @@
 }
 
 .subtitulo {
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   margin: 0 0 16px;
 }
@@ -187,7 +187,7 @@
   border-radius: 50%;
   border: 2px solid var(--borde);
   color: #fff;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   display: flex;
   align-items: center;
@@ -246,13 +246,13 @@
   display: flex;
   justify-content: space-between;
   margin-top: 8px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: var(--tx-suave);
 }
 
 .nota {
   margin: 14px 0 0;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   color: #9CA3AF;
 }
 
@@ -283,7 +283,7 @@
 
 .fecha {
   color: #9CA3AF;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   white-space: nowrap;
 }
 

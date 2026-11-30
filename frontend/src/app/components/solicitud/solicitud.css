@@ -18,7 +18,7 @@
 
 .aviso h2 {
   margin: 0 0 6px;
-  font-size: 1.1875rem;
+  font-size: var(--fs-md);
   font-weight: 700;
   color: var(--tx-aviso);
 }
@@ -63,7 +63,7 @@
   background: #1A4E8A;
   color: #fff;
   font-weight: 700;
-  font-size: 1.125rem;
+  font-size: var(--fs-md);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -83,11 +83,11 @@
 
 .paso-texto > span {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .estado {
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   font-weight: 700;
   white-space: nowrap;
 }
@@ -111,7 +111,7 @@
   background: var(--bg-suave);
   border: 1px solid var(--borde);
   border-radius: 8px;
-  font-size: 0.9375rem;
+  font-size: var(--fs-base);
   color: var(--tx-suave);
 }
 
@@ -127,7 +127,7 @@
   color: var(--lg-error);
   border: 1px solid var(--lg-error);
   border-radius: 8px;
-  font-size: 0.8125rem;
+  font-size: var(--fs-sm);
   font-weight: 600;
   cursor: pointer;
 }
@@ -147,7 +147,7 @@
   background: var(--bg-suave);
   border: 1px solid var(--borde);
   border-radius: 10px;
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
   line-height: 1.5;
   color: var(--tx-2);
   cursor: pointer;
@@ -238,7 +238,7 @@
 
 .nota {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 /* Resultados */
@@ -278,7 +278,7 @@
 
 .tipo {
   color: var(--tx-suave);
-  font-size: 0.875rem;
+  font-size: var(--fs-sm);
 }
 
 .indicacion {
@@ -293,7 +293,7 @@
   border-radius: 999px;
   background: var(--bg-exito);
   color: var(--lg-exito);
-  font-size: 0.75rem;
+  font-size: var(--fs-xs);
   font-weight: 600;
   white-space: nowrap;
 }
