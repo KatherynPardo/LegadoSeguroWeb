@@ -101,7 +101,7 @@
 | RNF-05 | Trazabilidad | Auditoría con usuario, acción, fecha e IP |
 | RNF-06 | Integridad de datos | Llaves foráneas y restricciones (`CHECK`, `UNIQUE`) en la propia base |
 | RNF-07 | Diseño responsive | Bootstrap y reglas propias: en tablet y celular, menú hamburguesa y tablas que se muestran como tarjetas (sección 10.4) |
-| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono y una sola escala de letra (mínimo 13 px, texto de 16 px) |
+| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono, una sola escala de letra y jerarquía visual: la etiqueta resalta (15 px, negrita), el campo va igual o más chico (15 px) y la ayuda debajo, más pequeña y en gris (13 px) |
 | RNF-09 | Protección de datos personales (Ley N.° 29733) | La selfie del heredero solo se guarda con su consentimiento expreso, cifrada y con la fecha y la IP de la aceptación |
 
 ### Roles de usuario

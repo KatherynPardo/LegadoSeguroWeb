@@ -14,13 +14,15 @@
 .tarjeta label {
   display: block;
   margin-top: 12px;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: var(--fs-label);
 }
 
 .ayuda {
   margin: 0 0 8px;
   color: var(--tx-suave);
-  font-size: var(--fs-base);
+  font-size: var(--fs-help);
+  line-height: 1.45;
 }
 
 .tipo-mensaje {

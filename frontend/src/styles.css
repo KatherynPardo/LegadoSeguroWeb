@@ -42,6 +42,14 @@
   --fs-2xl: 1.875rem;   /* 30 px: títulos grandes */
   --fs-3xl: 2.25rem;    /* 36 px: portada */
   --fs-4xl: 2.5rem;     /* 40 px: titular principal de la portada */
+
+  /* Jerarquía visual por función (como en un ERP): la etiqueta resalta, el campo va igual o más chico
+     y la ayuda va debajo, más pequeña y en gris */
+  --fs-label: 0.9375rem;  /* 15 px, negrita: etiqueta de un campo */
+  --fs-input: 0.9375rem;  /* 15 px, normal: lo que escribe el usuario */
+  --fs-help: 0.8125rem;   /* 13 px, gris: texto de ayuda de un campo o de un paso */
+  --fs-kicker: 0.75rem;   /* 12 px, MAYÚSCULAS y negrita: nombre de un dato ("DEUDA", "ESTADO") */
+  --alto-campo: 42px;     /* alto de campos y listas desplegables */
 }
 
 /* Texto base: tamaño y altura de línea cómodos para leer */
@@ -52,11 +60,41 @@ body {
 }
 
 h1, h2, h3, h4 { line-height: 1.25; }
-.campos label, .form-label { font-size: var(--fs-sm); font-weight: 600; }
-/* Pares "dato: valor" de los detalles (modales y fichas) */
-dt { font-size: var(--fs-sm); font-weight: 600; color: var(--tx-suave); }
-dd { font-size: var(--fs-base); }
-.form-control, .form-select, input, select, textarea { font-size: var(--fs-base); }
+/* ===== Jerarquía de formularios: etiqueta (resalta) > campo > ayuda ===== */
+label, .form-label {
+  font-size: var(--fs-label);
+  font-weight: 700;
+  color: var(--tx);
+}
+/* Textos de casillas y opciones: se leen como respuesta, no como título */
+.form-check-label, label.opcion, label.documento { font-weight: 500; }
+.form-control, .form-select, input, select, textarea {
+  font-size: var(--fs-input);
+  font-weight: 400;
+}
+.form-control, .form-select { min-height: var(--alto-campo); padding-top: 0.5rem; padding-bottom: 0.5rem; }
+.form-control::placeholder, input::placeholder, textarea::placeholder { color: var(--tx-suave); opacity: 0.75; }
+/* iPhone agranda la página al tocar un campo con letra menor a 16 px: ahí los campos van en 16 px */
+@supports (-webkit-touch-callout: none) {
+  .form-control, .form-select, input, select, textarea { font-size: 16px; }
+}
+/* Texto de ayuda: debajo de la etiqueta o del campo, más pequeño y en gris */
+.ayuda, .form-text, .texto-ayuda {
+  font-size: var(--fs-help);
+  line-height: 1.45;
+  color: var(--tx-suave);
+  font-weight: 400;
+}
+
+/* ===== Jerarquía de datos: nombre pequeño en mayúsculas, valor destacado ===== */
+dt {
+  font-size: var(--fs-kicker);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--tx-suave);
+}
+dd { font-size: var(--fs-base); font-weight: 500; color: var(--tx); }
 .btn { font-size: var(--fs-base); font-weight: 600; }
 .btn-sm { font-size: var(--fs-sm); }
 small, .small { font-size: var(--fs-sm); }
@@ -187,11 +225,13 @@ small, .small { font-size: var(--fs-sm); }
 
 .tabla th {
   text-align: left;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-kicker);
   text-transform: uppercase;
   color: var(--tx-suave);
   padding: 12px 0;
   border-bottom: 1px solid var(--borde);
+  font-weight: 700;
+  letter-spacing: 0.04em;
 }
 
 .tabla td {
@@ -216,7 +256,7 @@ small, .small { font-size: var(--fs-sm); }
 /* ===== Campos de formulario (dentro de los modales) ===== */
 .campos label {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
   margin: 14px 0 6px;
 }
 
@@ -236,6 +276,13 @@ small, .small { font-size: var(--fs-sm); }
 /* ===== Responsivo ===== */
 .tarjeta {
   overflow-x: auto; /* las tablas anchas se desplazan en vez de romper la página */
+}
+
+/* Celular: la barra de acciones de una pantalla baja a varias filas en vez de salirse de la pantalla */
+@media (max-width: 640px) {
+  .acciones { flex-wrap: wrap; gap: 10px; }
+  .acciones > * { flex: 1 1 auto; }
+  .acciones > .medidor { flex-basis: 100%; min-width: 0; }
 }
 
 @media (max-width: 768px) {
@@ -283,7 +330,7 @@ small, .small { font-size: var(--fs-sm); }
     content: attr(data-label);
     display: block;
     margin-bottom: 2px;
-    font-size: var(--fs-xs);
+    font-size: var(--fs-kicker);
     font-weight: 700;
     letter-spacing: 0.03em;
     text-transform: uppercase;
@@ -407,6 +454,6 @@ small, .small { font-size: var(--fs-sm); }
   border-left: 3px solid #C9962C;
   background: rgba(201, 150, 44, 0.1);
   border-radius: 6px;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   line-height: 1.45;
 }

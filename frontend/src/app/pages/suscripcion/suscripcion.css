@@ -192,7 +192,7 @@
 .detalle-pago { width: 100%; margin: 0; text-align: left; border: 1px solid var(--borde); border-radius: 10px; overflow: hidden; }
 .detalle-pago div { display: flex; justify-content: space-between; gap: 16px; padding: 8px 14px; border-bottom: 1px solid var(--borde); }
 .detalle-pago div:last-child { border-bottom: none; }
-.detalle-pago dt { color: var(--tx-suave); font-size: var(--fs-sm); }
+.detalle-pago dt { color: var(--tx-suave); font-size: var(--fs-kicker); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; }
 .detalle-pago dd { margin: 0; font-weight: 600; text-align: right; }
 .respuesta-niubiz { width: 100%; text-align: left; padding: 12px 14px; background: var(--bg-info); border: 1px solid var(--borde); border-radius: 10px; }
 .respuesta-niubiz p { margin: 4px 0 0; }

@@ -63,12 +63,14 @@ h1 {
 .sub {
   margin: 0;
   color: var(--tx-suave);
+  font-size: var(--fs-sm);
 }
 
 label {
   display: block;
   margin: 24px 0 8px;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: var(--fs-label);
 }
 
 input[type='email'],
@@ -251,8 +253,9 @@ input:focus {
 
 .ayuda-aviso {
   margin: 8px 0 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   color: var(--lg-texto-suave, var(--tx-suave));
+  line-height: 1.45;
 }
 
 /* Reporte de fallecimiento del titular */
@@ -290,7 +293,8 @@ input:focus {
 
 .form-reporte label {
   margin: 10px 0 0;
-  font-weight: 600;
+  font-weight: 700;
+  font-size: var(--fs-label);
 }
 
 .form-reporte input[type='date'],

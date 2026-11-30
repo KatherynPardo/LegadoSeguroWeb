@@ -26,8 +26,11 @@
 }
 
 .datos-proceso dt {
-  font-size: var(--fs-sm);
+  font-size: var(--fs-kicker);
   color: var(--tx-suave);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
 }
 
 .datos-proceso dd {

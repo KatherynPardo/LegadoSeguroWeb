@@ -90,7 +90,7 @@ Tabla: Requerimientos no funcionales
 | RNF-05 | Trazabilidad | Auditoría con usuario, acción, fecha e IP |
 | RNF-06 | Integridad de datos | Llaves foráneas y restricciones (`CHECK`, `UNIQUE`) en la propia base |
 | RNF-07 | Diseño responsive | Bootstrap y reglas propias: en tablet y celular, menú hamburguesa y tablas que se muestran como tarjetas (sección 10.4) |
-| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono y una sola escala de letra (mínimo 13 px, texto de 16 px) |
+| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono, una sola escala de letra y jerarquía visual: la etiqueta resalta (15 px, negrita), el campo va igual o más chico (15 px) y la ayuda debajo, más pequeña y en gris (13 px) |
 | RNF-09 | Protección de datos personales (Ley N.° 29733) | La selfie del heredero solo se guarda con su consentimiento expreso, cifrada y con la fecha y la IP de la aceptación |
 
 ### 1.8 Roles de usuario
@@ -1538,6 +1538,7 @@ Acción:
 1. En `frontend/src/styles.css`, dentro de `:root`, crear las variables de la escala, de `--fs-xs` (13 px) a `--fs-4xl` (40 px).
 2. Definir el texto base: `body` con `--fs-base` (16 px) y altura de línea 1,55; etiquetas de formulario y de datos con `--fs-sm` (14 px).
 3. En las hojas de estilo de cada pantalla y componente, escribir siempre `font-size: var(--fs-...)` en lugar de un número.
+4. Agregar las variables por función, que dan la jerarquía visual: `--fs-label` (etiqueta, 15 px en negrita), `--fs-input` (campo, 15 px normal), `--fs-help` (ayuda, 13 px en gris) y `--fs-kicker` (nombre de un dato en mayúsculas, 12 px); aplicarlas a `label`, a los campos, a `.ayuda` y a `dt` y los títulos de columna.
 Comando:
 ```
 /* frontend/src/styles.css, dentro de :root */
@@ -1555,8 +1556,15 @@ body { font-size: var(--fs-base); line-height: 1.55; }
 
 /* frontend/src/app/pages/admin/admin.css (ejemplo de uso) */
 .subtitulo { font-size: var(--fs-lg); font-weight: 700; }
+
+/* Jerarquía por función: la etiqueta resalta, el campo va igual o más chico, la ayuda debajo y en gris */
+--fs-label: 0.9375rem;  --fs-input: 0.9375rem;  --fs-help: 0.8125rem;  --fs-kicker: 0.75rem;
+label { font-size: var(--fs-label); font-weight: 700; color: var(--tx); }
+.form-control, .form-select, input, select, textarea { font-size: var(--fs-input); font-weight: 400; }
+.ayuda { font-size: var(--fs-help); line-height: 1.45; color: var(--tx-suave); }
+dt { font-size: var(--fs-kicker); font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--tx-suave); }
 ```
-Explicación: Al principio cada pantalla tenía sus propios tamaños: se llegaron a usar 18 distintos y algunos textos de 11 y 12 px, que en el celular no se leían bien. Con una escala de nueve tamaños el sistema se ve uniforme, y cambiar un tamaño en `:root` lo cambia en todo el sistema. Los tamaños están en `rem`, así que crecen con el control de tamaño de letra de accesibilidad (mejora M5). En el celular solo se achican un poco los títulos muy grandes (`--fs-2xl` a `--fs-4xl`); el texto normal sigue en 16 px. Los botones deshabilitados quedan con opacidad 0,6 para que se note que no están disponibles sin que su texto deje de leerse.
+Explicación: Al principio cada pantalla tenía sus propios tamaños: se llegaron a usar 18 distintos y algunos textos de 11 y 12 px, que en el celular no se leían bien. Con una escala de nueve tamaños el sistema se ve uniforme, y cambiar un tamaño en `:root` lo cambia en todo el sistema. Los tamaños están en `rem`, así que crecen con el control de tamaño de letra de accesibilidad (mejora M5). En el celular solo se achican un poco los títulos muy grandes (`--fs-2xl` a `--fs-4xl`); el texto normal sigue en 16 px. Los botones deshabilitados quedan con opacidad 0,6 para que se note que no están disponibles sin que su texto deje de leerse. La jerarquía sigue el estilo de los sistemas de gestión (ERP): en un formulario lo primero que se lee es la etiqueta, luego lo escrito y al final la ayuda; en una ficha de datos, el nombre del dato va pequeño en mayúsculas y el valor resalta debajo. En iPhone los campos se dejan en 16 px, porque con menos el navegador agranda la página al tocarlos.
 Evidencia:
 resultado: Tamaños de letra usados en las hojas de estilo y medidos en pantalla (30/11/2026)
 ```resultado
@@ -1571,8 +1579,12 @@ resultado: Tamaños de letra usados en las hojas de estilo y medidos en pantalla
       5 font-size: var(--fs-3xl)
       3 font-size: var(--fs-4xl)
 Administración a 390 px, tamaños con texto visible (px: elementos): 13:1  14:19  16:33  18:1  20:2  24:1  26:1
+Formularios a 390 px (tamaño y grosor):
+  Reglas          etiqueta 15px 700 | campo 15px 400 | ayuda 13px 400
+  Nuevo activo    etiqueta 15px 700 | campo 15px 400 | ayuda 13px 400
+  Nuevo heredero  etiqueta 15px 700 | campo 15px 400 | ayuda 13px 400
 ```
-Resultado esperado: Todas las hojas de estilo usan la escala; en pantalla ningún texto mide menos de 13 px y casi todo está en 14 o 16 px.
+Resultado esperado: Todas las hojas de estilo usan la escala. En los formularios: etiqueta de 15 px en negrita, campo de 15 px normal y ayuda de 13 px en gris; solo los nombres de datos en mayúsculas bajan a 12 px.
 Error frecuente: Una pantalla nueva aparece con letra más chica o más grande que las demás.
 Solución: Se escribió `font-size` con un número fijo; reemplazarlo por la variable de la escala que corresponda.
 Verificación: `grep -rn "font-size: [0-9]" frontend/src --include=*.css` no devuelve nada.
@@ -4305,10 +4317,12 @@ Tabla: Pruebas funcionales del backend
 | P-126 | Versión compilada: service worker y manifiesto | ngsw-worker.js activo; manifiesto instalable con ícono maskable | Así fue | Aprobado |
 | P-127 | Tablas de Mis Activos y de Administración a 390 px | Cada fila es una tarjeta y cada dato lleva su nombre | Así fue; acciones al pie | Aprobado |
 | P-128 | Botones de acción en tablas y tarjetas | Íconos con nombre al pasar el mouse y para el lector de pantalla | Editar, Activar/Desactivar, Documentos, Leer/Escuchar y Eliminar con ícono | Aprobado |
-| P-129 | Tamaños de letra medidos en Administración a 390 px | Ninguno menor a 13 px | Entre 13 y 26 px; casi todo en 14 y 16 px | Aprobado |
+| P-129 | Tamaños de letra medidos a 390 px (Administración y formularios) | Texto mínimo de 13 px; solo los nombres de datos en mayúsculas en 12 px | Entre 13 y 26 px; etiquetas de datos de 12 px | Aprobado |
 | P-130 | Claves VAPID mal pegadas en el servidor | La API sigue funcionando y solo se apagan las notificaciones | Arranca y deja el motivo en el registro | Aprobado |
 | P-131 | Simular Vercel con la dirección del puerto 5432 | Se conecta por el puerto 6543 (modo transacción) | Conectó por el 6543 | Aprobado |
 | P-132 | Pantallas con código por correo (registro, recuperar, portal, validador, herederos) | Aviso para revisar Spam o Correo no deseado | Aviso visible en las cinco | Aprobado |
+| P-133 | Jerarquía en Reglas, Nuevo activo y Nuevo heredero a 390 px | Etiqueta en negrita igual o mayor que el campo; ayuda más pequeña y gris | 15 px 700, 15 px 400 y 13 px 400 en las tres | Aprobado |
+| P-134 | Mis Herederos sin herederos, en el celular | Botones en filas sin salirse de la pantalla y mensaje de lista vacía claro | Así fue; ya no dice "¿Está encendido el backend?" | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 

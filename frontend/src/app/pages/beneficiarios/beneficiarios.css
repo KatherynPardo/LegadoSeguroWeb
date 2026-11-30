@@ -1,8 +1,9 @@
 
 .aviso-dni {
   margin: 6px 0 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   color: var(--tx-suave);
+  line-height: 1.45;
 }
 
 .ok-form {
@@ -139,6 +140,9 @@
 
 .aviso-info p {
   margin: 6px 0 0;
+  font-size: var(--fs-sm);
+  line-height: 1.5;
+  color: var(--tx-2);
 }
 
 /* Medidor de herederos del plan */

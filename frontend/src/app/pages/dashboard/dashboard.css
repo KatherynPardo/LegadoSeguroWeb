@@ -252,8 +252,9 @@
 
 .nota {
   margin: 14px 0 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   color: #9CA3AF;
+  line-height: 1.45;
 }
 
 /* ---- Actividad reciente ---- */

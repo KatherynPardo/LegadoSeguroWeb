@@ -9,7 +9,7 @@
 .idiomas button.activo { background: #1A4E8A; border-color: #1A4E8A; color: #fff; }
 
 /* Hoja de reclamación */
-.hoja label { display: block; margin-top: 14px; font-weight: 600; }
+.hoja label { display: block; margin-top: 14px; font-weight: 700; font-size: var(--fs-label); }
 .hoja .opcion { display: inline-flex; align-items: center; gap: 6px; margin: 0 16px 0 0; font-weight: 400; }
 .hoja .autoriza { display: flex; margin-top: 18px; }
 .hoja fieldset { margin: 12px 0 0; padding: 0; border: 0; }

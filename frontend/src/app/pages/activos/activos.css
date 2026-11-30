@@ -49,13 +49,15 @@
 
 .ayuda-campo {
   margin: 4px 0 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   color: var(--tx-suave);
+  line-height: 1.45;
 }
 
 .ayuda {
   color: var(--tx-suave);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
+  line-height: 1.45;
 }
 
 .form-check {
@@ -69,8 +71,9 @@
 
 .nota-sens {
   margin: 6px 0 0;
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   color: var(--tx-suave);
+  line-height: 1.45;
 }
 
 /* Estado como en el diseño: verde si ya tiene heredero, naranja si está pendiente */

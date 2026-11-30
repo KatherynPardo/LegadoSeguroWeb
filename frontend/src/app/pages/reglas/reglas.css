@@ -13,20 +13,22 @@
 
 label {
   display: block;
-  font-weight: 600;
+  font-weight: 700;
   margin-top: 20px;
+  font-size: var(--fs-label);
 }
 
 .ayuda {
   display: block;
   color: var(--tx-suave);
-  font-size: var(--fs-sm);
+  font-size: var(--fs-help);
   font-weight: 400;
   margin: 2px 0 8px;
+  line-height: 1.45;
 }
 
 .form-select {
-  height: 52px;
+  height: var(--alto-campo);
 }
 
 .dos-columnas {
