@@ -70,14 +70,16 @@ Otros comandos: `npm run diccionario` (backend: regenera el diccionario de datos
 
 | Rol | Usuario | Contraseña / acceso | Para qué sirve |
 |---|---|---|---|
-| Propietario | `carlos.ramirez@example.com` | `Legado2026!` | Demo principal: 8 activos, 2 herederos (1 pendiente de validar), 1 regla activa, salud del legado 60 |
-| Propietario | `demo.inactivo@example.com` | `Legado2026!` | Tiene un proceso de liberación abierto; Hugo es su heredero |
+| Propietario | `carlos.ramirez@example.com` | `Legado2026!` | Demo principal: 8 activos, plan Premium, 1 regla activa y **sin herederos** (se designan en la prueba, con correos reales distintos) |
+| Propietario | `demo.inactivo@example.com` | `Legado2026!` | 1 activo y 1 regla; sin herederos ni procesos |
 | Administrador | `admin@legadoseguro.pe` | `Admin2026!` | Usuarios, planes (precio y límite de herederos), auditoría, catálogo de documentos y monitoreo a pedido |
-| Heredero (Hugo) | `katy.s.9210+heredero@gmail.com` | Entra en `/portal` con un **código de 6 dígitos** que llega a ese Gmail; DNI `12345670` | Recorrido del portal: DNI, consentimiento, selfie y confirmación |
+| Propietario | `josephpardo09@gmail.com` | (su propia contraseña) | Cuenta real de prueba: 1 activo, plan Premium; sin herederos ni pagos |
 
 El correo original de Hugo era `heredero.demo@example.com` (dominio de ejemplo: no recibe correos). Para volver a él o reiniciar la demo: ver `docs/herramientas/README.md` (`reset-demo.ts`). Cambiar estas contraseñas antes de desplegar.
 
 El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin pagos, suscripciones (Carlos y Rosa están en el plan Básico), alertas ni auditoría, y los correlativos de boleta y factura empiezan de nuevo en 1. El respaldo previo está en `ia/respaldos/` (carpeta privada, no se sube a GitHub).
+
+El 30/11/2026 se depuraron otra vez (respaldo en `ia/respaldos/respaldo_2026-11-30_antes_de_depurar.json`, script `ia/scripts-pruebas/depurar-2026-11-30.js`): quedan las cuatro cuentas con sus activos, reglas y planes, y se borraron todos los herederos (incluido Hugo), procesos, mensajes, cajas, validadores, reportes de fallecimiento, pagos, reclamos, notificaciones, auditoría, dispositivos push y códigos. La numeración de boletas y facturas volvió a empezar. Para la prueba se usarán correos distintos para cada heredero.
 
 ## 5. Qué hace el sistema (módulos terminados)
 
