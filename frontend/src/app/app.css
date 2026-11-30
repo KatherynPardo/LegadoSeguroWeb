@@ -12,6 +12,10 @@
   .layout {
     flex-direction: column;
   }
+  /* Espacio al final para que los botones flotantes (asistente y accesibilidad) no tapen el último contenido */
+  .contenido {
+    padding-bottom: 140px;
+  }
 }
 
 .contenido:focus {

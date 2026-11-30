@@ -93,23 +93,65 @@ nav a.activo {
   color: #fff;
 }
 
-/* Tablet y celular: barra superior con la marca y el usuario arriba, y todas las opciones visibles en varias filas */
+/* Contenedor del menú: en la computadora ocupa todo el alto, con el usuario abajo */
+.menu {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+
+.hamburguesa {
+  display: none;
+}
+
+/* Tablet y celular: barra superior fija con la marca y el botón hamburguesa; el menú se despliega debajo */
 @media (max-width: 768px) {
   .sidebar {
-    position: static;
+    position: sticky;
+    top: 0;
+    z-index: 50;
     width: 100%;
     height: auto;
-    padding: 12px 0 0;
-    flex-direction: row;
-    flex-wrap: wrap;
-    align-items: center;
-    overflow: visible;
+    max-height: 100vh;
+    padding: 0;
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
   }
-  .marca { flex: 1; padding: 0 16px 8px; }
-  .usuario { order: 1; padding: 0 16px 8px; gap: 8px; }
-  .avatar { width: 34px; height: 34px; font-size: 0.8125rem; }
-  .nombre-usuario { font-size: 0.875rem; }
-  nav { order: 2; flex: none; width: 100%; display: flex; flex-wrap: wrap; }
-  nav a { white-space: nowrap; border-left: none; border-bottom: 4px solid transparent; padding: 10px 14px; }
-  nav a.activo { border-bottom-color: #C9962C; }
+  .marca {
+    justify-content: space-between;
+    padding: 10px 12px 10px 16px;
+    font-size: 1.125rem;
+  }
+  .hamburguesa {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(255, 255, 255, 0.25);
+    border-radius: 10px;
+    color: #fff;
+    cursor: pointer;
+  }
+  .hamburguesa:focus-visible { outline: 2px solid #C9962C; outline-offset: 2px; }
+  .hamburguesa svg {
+    width: 24px;
+    height: 24px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+  }
+  /* Menú cerrado por defecto; al abrirlo, las opciones en lista, una debajo de otra */
+  .menu { display: none; }
+  .sidebar.abierto .menu {
+    display: flex;
+    max-height: calc(100vh - 64px);
+    overflow-y: auto;
+    border-top: 1px solid rgba(255, 255, 255, 0.15);
+    padding-bottom: 8px;
+  }
+  nav a { padding: 13px 20px; }
+  .usuario { border-top: 1px solid rgba(255, 255, 255, 0.15); padding: 14px 20px 6px; }
 }

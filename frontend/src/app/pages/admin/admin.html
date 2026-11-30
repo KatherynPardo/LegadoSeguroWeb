@@ -40,8 +40,8 @@
           <td [class.inactivo]="u.estado !== 'ACTIVO'">{{ u.estado }}</td>
           <td>
             @if (!esPropio(u)) {
-            <button class="btn btn-sm btn-outline-secondary" (click)="alternar(u)">
-              {{ u.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
+            <button type="button" class="accion" [class.peligro]="u.estado === 'ACTIVO'" [attr.title]="u.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" [attr.aria-label]="u.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" (click)="alternar(u)">
+              @if (u.estado === 'ACTIVO') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg> }
             </button>
             }
           </td>
@@ -72,10 +72,10 @@
           <td>{{ p.suscriptores }}</td>
           <td [class.inactivo]="p.estado !== 'ACTIVO'">{{ p.estado }}</td>
           <td class="botones-fila">
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editarPlan(p)">Editar</button>
+            <button type="button" class="accion" title="Editar" aria-label="Editar plan" (click)="editarPlan(p)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
             @if (p.tipo !== 'FREE') {
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarPlan(p)">
-              {{ p.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
+            <button type="button" class="accion" [class.peligro]="p.estado === 'ACTIVO'" [attr.title]="p.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" [attr.aria-label]="p.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" (click)="alternarPlan(p)">
+              @if (p.estado === 'ACTIVO') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg> }
             </button>
             }
           </td>
@@ -256,9 +256,9 @@
           <td>{{ r.obligatorio ? 'Obligatorio' : 'Recomendado' }}</td>
           <td [class.inactivo]="r.estado !== 'ACTIVO'">{{ r.estado }}</td>
           <td class="botones-fila">
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="editarRequisito(r)">Editar</button>
-            <button type="button" class="btn btn-sm btn-outline-secondary" (click)="alternarRequisito(r)">
-              {{ r.estado === 'ACTIVO' ? 'Desactivar' : 'Activar' }}
+            <button type="button" class="accion" title="Editar" aria-label="Editar requisito" (click)="editarRequisito(r)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button>
+            <button type="button" class="accion" [class.peligro]="r.estado === 'ACTIVO'" [attr.title]="r.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" [attr.aria-label]="r.estado === 'ACTIVO' ? 'Desactivar' : 'Activar'" (click)="alternarRequisito(r)">
+              @if (r.estado === 'ACTIVO') { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18.36 6.64a9 9 0 1 1-12.73 0"/><line x1="12" y1="2" x2="12" y2="12"/></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><polyline points="8 12 11 15 16 9"/></svg> }
             </button>
           </td>
         </tr>

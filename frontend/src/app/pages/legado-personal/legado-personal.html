@@ -56,8 +56,8 @@
           <span>Para: {{ m.para }} · {{ m.fecha | date: 'dd/MM/yyyy' }}</span>
         </div>
         <div class="botones-fila">
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirMensaje(m)">{{ m.tipo === 'AUDIO' ? 'Escuchar' : 'Leer' }}</button>
-          <button type="button" class="btn btn-sm btn-outline-secondary" (click)="eliminarMensaje(m)">Eliminar</button>
+          <button type="button" class="accion" [attr.title]="m.tipo === 'AUDIO' ? 'Escuchar' : 'Leer'" [attr.aria-label]="m.tipo === 'AUDIO' ? 'Escuchar' : 'Leer'" (click)="abrirMensaje(m)">@if (m.tipo === 'AUDIO') { <svg viewBox="0 0 24 24" aria-hidden="true"><polygon points="7 4 19 12 7 20 7 4"/></svg> } @else { <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg> }</button>
+          <button type="button" class="accion peligro" title="Eliminar" aria-label="Eliminar mensaje" (click)="eliminarMensaje(m)"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
         </div>
       </div>
       } @empty {
@@ -110,7 +110,7 @@
           <strong>🔐 {{ c.titulo }}</strong>
           <span>Se abre con {{ c.minimo }} de {{ c.total }} partes · {{ c.herederos.join(', ') }}</span>
         </div>
-        <button type="button" class="btn btn-sm btn-outline-secondary" (click)="eliminarCaja(c)">Eliminar</button>
+        <button type="button" class="accion peligro" title="Eliminar" aria-label="Eliminar caja" (click)="eliminarCaja(c)"><svg viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg></button>
       </div>
       } @empty {
       <p class="vacio">Todavía no tienes cajas cifradas.</p>

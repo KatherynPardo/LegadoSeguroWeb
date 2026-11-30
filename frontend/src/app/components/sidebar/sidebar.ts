@@ -1,4 +1,4 @@
-import { Component, computed } from '@angular/core';
+import { Component, computed, signal } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { Logo } from '../logo/logo';
@@ -22,7 +22,15 @@ export class Sidebar {
     return u ? (u.nombres[0] + u.apellidos[0]).toUpperCase() : '';
   });
 
+  // Menú hamburguesa (solo se ve en el celular)
+  abierto = signal(false);
+
   constructor(private auth: AuthService) {}
+
+  // Al elegir una opción en el celular, el menú se cierra solo
+  cerrarAlNavegar(evento: Event): void {
+    if ((evento.target as HTMLElement).closest('a, button')) this.abierto.set(false);
+  }
 
   salir(): void {
     this.auth.logout();

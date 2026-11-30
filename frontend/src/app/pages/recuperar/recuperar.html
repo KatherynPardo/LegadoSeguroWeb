@@ -37,6 +37,7 @@
     <form (ngSubmit)="cambiar()" autocomplete="off">
       <h2>Elige tu nueva contraseña</h2>
       <p class="subtitulo">{{ aviso() }}</p>
+      <p class="nota-spam">¿No llega? Revisa la carpeta <strong>Spam</strong> o <strong>Correo no deseado</strong> y márcalo como "No es spam".</p>
 
       <label for="codigo">Código de 6 dígitos</label>
       <input id="codigo" name="codigo" required maxlength="6" inputmode="numeric" autocomplete="one-time-code" [(ngModel)]="codigo" />

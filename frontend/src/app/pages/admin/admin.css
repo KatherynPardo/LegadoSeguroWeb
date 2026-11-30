@@ -81,6 +81,20 @@
   border-bottom-color: var(--azul-tx);
 }
 
+/* Celular: las pestañas en una sola fila que se desliza con el dedo */
+@media (max-width: 640px) {
+  .pestanas {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin-left: -16px;
+    margin-right: -16px;
+    padding: 0 16px;
+  }
+  .pestanas::-webkit-scrollbar { display: none; }
+  .pestanas button { white-space: nowrap; flex: none; padding: 10px 12px; }
+}
+
 .pestanas button:focus-visible {
   outline: 2px solid var(--azul-tx);
   outline-offset: 2px;

@@ -154,6 +154,12 @@
   border-bottom: 1px solid var(--borde);
 }
 
+/* Separación entre columnas para que los datos no queden pegados */
+.tabla th + th,
+.tabla td + td {
+  padding-left: 14px;
+}
+
 .nombre {
   font-weight: 600;
 }
@@ -193,6 +199,66 @@
     padding-left: 16px;
     padding-right: 16px;
   }
+}
+
+/* ===== Tablas en el celular: cada fila es una tarjeta con dos columnas de datos =====
+   El nombre de cada dato sale del atributo data-label (lo pone core/tablas-responsivas.ts) */
+@media (max-width: 640px) {
+  .tarjeta:has(> .tabla),
+  .tarjeta:has(.tabla) {
+    padding: 14px;
+    overflow-x: visible;
+  }
+  .tabla thead { display: none; }
+  .tabla,
+  .tabla tbody { display: block; width: 100%; }
+  .tabla tr {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px 14px;
+    padding: 14px;
+    margin-bottom: 12px;
+    border: 1px solid var(--borde);
+    border-radius: 12px;
+    background: var(--bg-card);
+  }
+  .tabla tr:last-child { margin-bottom: 0; }
+  .tabla td,
+  .tabla td + td {
+    display: block;
+    min-width: 0;
+    padding: 0;
+    border: none;
+    overflow-wrap: anywhere;
+  }
+  /* El primer dato (el nombre principal) y la fila sin datos ocupan todo el ancho */
+  .tabla td:first-child,
+  .tabla td[colspan] { grid-column: 1 / -1; }
+  .tabla td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 2px;
+    font-size: 0.6875rem;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    text-transform: uppercase;
+    color: var(--tx-suave);
+  }
+  .tabla td[data-label=""]::before,
+  .tabla td:not([data-label])::before,
+  .tabla td[colspan]::before { display: none; }
+  /* La columna de acciones (sin título) va al pie de la tarjeta, alineada a la derecha */
+  .tabla td[data-label=""] {
+    grid-column: 1 / -1;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+    padding-top: 10px;
+    border-top: 1px solid var(--borde);
+  }
+  .tabla td[data-label=""]:empty { display: none; }
+  .tabla .accion { border-color: var(--borde); }
 }
 
 /* ===== Botones de acción en tablas (icono, con la paleta de LegadoSeguro) ===== */
@@ -287,4 +353,15 @@
   body {
     background: #fff;
   }
+}
+
+/* Aviso bajo los códigos por correo: los primeros correos de una cuenta nueva pueden llegar a Spam */
+.nota-spam {
+  margin: 6px 0 12px;
+  padding: 8px 12px;
+  border-left: 3px solid #C9962C;
+  background: rgba(201, 150, 44, 0.1);
+  border-radius: 6px;
+  font-size: 0.8125rem;
+  line-height: 1.45;
 }
