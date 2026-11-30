@@ -2,7 +2,7 @@
 // Uso (desde docs/herramientas):  node capturas-app.js ESCENARIO [nombre] [recorte]
 //   carlos     dashboard, herederos y aviso de plan del propietario Carlos
 //   recortes   primera pantalla de dashboard, historial y administración
-//   tablet     dashboard a 768 px (prueba responsive)
+//   tablet     dashboard a 768 px y 390 px, menú hamburguesa, tabla en tarjetas y administración en celular
 //   planes     landing, suscripción, reportes y la sección Planes del administrador (con su ventana de edición)
 //   admin      pestañas Pagos y Reclamos del administrador y la ventana para responder una hoja
 //   demo       recuadro de Administración para simular la inactividad en la demostración
@@ -64,6 +64,12 @@ async function sesion(correo, password) {
     await p.goto(WEB + 'dashboard', { waitUntil: 'networkidle0' }); await foto('10-4_responsive_tablet', false);
     await p.setViewport({ width: 390, height: 844 });
     await p.goto(WEB + 'dashboard', { waitUntil: 'networkidle0' }); await foto('40-responsive', false);
+    // Celular: menú hamburguesa abierto, tabla de activos como tarjetas y administración con pestañas deslizables
+    await p.click('.hamburguesa'); await foto('10-4_menu_hamburguesa', false);
+    await p.goto(WEB + 'activos', { waitUntil: 'networkidle0' }); await foto('10-4_tabla_tarjetas', false);
+    await entrar(await sesion('admin@legadoseguro.pe', 'Admin2026!'));
+    await p.goto(WEB + 'usuarios', { waitUntil: 'networkidle0' });
+    await clic('Planes'); await foto('10-4_admin_celular', false);
   }
   if (quien === 'planes') {
     // Página de inicio, Suscripción y Reportes con los planes actuales, y la sección Planes del administrador

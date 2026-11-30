@@ -108,9 +108,9 @@ El 29/11/2026 se depuraron los datos de prueba: solo quedan estos usuarios, sin 
 - Remoto `origin` = el repositorio de GitHub. En el equipo original, `master` estaba **5 commits por delante** de `origin/master`, más cambios sin confirmar (selfie con consentimiento y eliminación, revisión de rostro, `TRUST_PROXY`, manual v7, herramientas). **Falta hacer `git push`.**
 - Si se lleva el proyecto en un zip (con la carpeta `.git`), el historial va incluido; el `.env` y `node_modules` no.
 
-## 8. Pendientes y mejoras (al 29/11/2026)
+## 8. Pendientes y mejoras (al 30/11/2026)
 
-**Hecho:** todos los módulos; despliegue en Vercel (https://legadoseguro.vercel.app, sección 12); pagos con Niubiz en el ambiente de pruebas, comprobante en PDF y por correo; planes administrables; bandejas del administrador (pagos, reclamos, fallecimientos); validador externo; reporte de fallecimiento; retiro del consentimiento; Mi perfil documentado; y las mejoras M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12 (M13 configurada en el sitio).
+**Hecho:** todos los módulos; despliegue en Vercel (https://legadoseguro.vercel.app, sección 12); pagos con Niubiz en el ambiente de pruebas, comprobante en PDF y por correo; planes administrables; bandejas del administrador (pagos, reclamos, fallecimientos); validador externo; reporte de fallecimiento; retiro del consentimiento; Mi perfil documentado; y las mejoras M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12 (M13 configurada en el sitio); diseño para celular (menú hamburguesa, tablas como tarjetas, botones con ícono) y una sola escala de letra (30/11/2026).
 
 **Pendiente:**
 1. **Seguridad:** cambiar la contraseña de la base de Supabase, la contraseña de aplicación de Gmail y las contraseñas de los usuarios de prueba (se compartieron durante el desarrollo); al cambiarlas, actualizar `backend/.env` y las variables de Vercel y volver a desplegar.

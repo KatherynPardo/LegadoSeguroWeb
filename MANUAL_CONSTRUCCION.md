@@ -89,8 +89,8 @@ Tabla: Requerimientos no funcionales
 | RNF-04 | Protección contra abuso | Límite de consultas por minuto en las rutas públicas |
 | RNF-05 | Trazabilidad | Auditoría con usuario, acción, fecha e IP |
 | RNF-06 | Integridad de datos | Llaves foráneas y restricciones (`CHECK`, `UNIQUE`) en la propia base |
-| RNF-07 | Diseño responsive | Bootstrap y reglas propias para pantallas pequeñas |
-| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros |
+| RNF-07 | Diseño responsive | Bootstrap y reglas propias: en tablet y celular, menú hamburguesa y tablas que se muestran como tarjetas (sección 10.4) |
+| RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono y una sola escala de letra (mínimo 13 px, texto de 16 px) |
 | RNF-09 | Protección de datos personales (Ley N.° 29733) | La selfie del heredero solo se guarda con su consentimiento expreso, cifrada y con la fecha y la IP de la aceptación |
 
 ### 1.8 Roles de usuario
@@ -1530,6 +1530,52 @@ Resultado esperado: La carpeta `app` muestra las cinco subcarpetas.
 Error frecuente: Los datos llegan del backend, pero la pantalla no se actualiza.
 Solución: Guardar los datos en un `signal` en vez de una variable común.
 Verificación: Las cinco carpetas existen dentro de `frontend/src/app`.
+:::
+
+:::paso 4.3.6 Definir la escala de tamaños de letra
+Objetivo: Que todas las pantallas usen los mismos tamaños de letra y que ningún texto sea difícil de leer, sobre todo en el celular.
+Acción:
+1. En `frontend/src/styles.css`, dentro de `:root`, crear las variables de la escala, de `--fs-xs` (13 px) a `--fs-4xl` (40 px).
+2. Definir el texto base: `body` con `--fs-base` (16 px) y altura de línea 1,55; etiquetas de formulario y de datos con `--fs-sm` (14 px).
+3. En las hojas de estilo de cada pantalla y componente, escribir siempre `font-size: var(--fs-...)` en lugar de un número.
+Comando:
+```
+/* frontend/src/styles.css, dentro de :root */
+--fs-xs: 0.8125rem;   /* 13 px: insignias, contadores, títulos de columna */
+--fs-sm: 0.875rem;    /* 14 px: textos secundarios, ayudas, etiquetas de datos */
+--fs-base: 1rem;      /* 16 px: texto normal, campos y botones */
+--fs-md: 1.125rem;    /* 18 px: títulos de tarjetas */
+--fs-lg: 1.25rem;     /* 20 px: subtítulos de sección y títulos de ventana */
+--fs-xl: 1.5rem;      /* 24 px: título de cada pantalla */
+--fs-2xl: 1.875rem;   /* 30 px */
+--fs-3xl: 2.25rem;    /* 36 px */
+--fs-4xl: 2.5rem;     /* 40 px: titular de la portada */
+
+body { font-size: var(--fs-base); line-height: 1.55; }
+
+/* frontend/src/app/pages/admin/admin.css (ejemplo de uso) */
+.subtitulo { font-size: var(--fs-lg); font-weight: 700; }
+```
+Explicación: Al principio cada pantalla tenía sus propios tamaños: se llegaron a usar 18 distintos y algunos textos de 11 y 12 px, que en el celular no se leían bien. Con una escala de nueve tamaños el sistema se ve uniforme, y cambiar un tamaño en `:root` lo cambia en todo el sistema. Los tamaños están en `rem`, así que crecen con el control de tamaño de letra de accesibilidad (mejora M5). En el celular solo se achican un poco los títulos muy grandes (`--fs-2xl` a `--fs-4xl`); el texto normal sigue en 16 px. Los botones deshabilitados quedan con opacidad 0,6 para que se note que no están disponibles sin que su texto deje de leerse.
+Evidencia:
+resultado: Tamaños de letra usados en las hojas de estilo y medidos en pantalla (30/11/2026)
+```resultado
+> grep -rhoE "font-size:\s*[^;]+" --include=*.css frontend/src | sort | uniq -c | sort -rn
+     78 font-size: var(--fs-sm)
+     23 font-size: var(--fs-base)
+     21 font-size: var(--fs-md)
+     16 font-size: var(--fs-lg)
+     13 font-size: var(--fs-xs)
+     11 font-size: var(--fs-2xl)
+      6 font-size: var(--fs-xl)
+      5 font-size: var(--fs-3xl)
+      3 font-size: var(--fs-4xl)
+Administración a 390 px, tamaños con texto visible (px: elementos): 13:1  14:19  16:33  18:1  20:2  24:1  26:1
+```
+Resultado esperado: Todas las hojas de estilo usan la escala; en pantalla ningún texto mide menos de 13 px y casi todo está en 14 o 16 px.
+Error frecuente: Una pantalla nueva aparece con letra más chica o más grande que las demás.
+Solución: Se escribió `font-size` con un número fijo; reemplazarlo por la variable de la escala que corresponda.
+Verificación: `grep -rn "font-size: [0-9]" frontend/src --include=*.css` no devuelve nada.
 :::
 
 ## 5. Git y GitHub
@@ -4220,7 +4266,7 @@ Tabla: Pruebas funcionales del backend
 | P-87 | Responder la hoja y volver a responderla | 200 "guardada y enviada por correo"; luego 409 | 200 y 409; estado RESUELTO con fecha | Aprobado |
 | P-88 | Responder una hoja inexistente | 409 | 409 | Aprobado |
 | P-89 | Auditoría de la atención de una hoja | `ATENDER_RECLAMO` y `RESPONDER_RECLAMO` | Ambos registros | Aprobado |
-| P-90 | Menú a 768 px y 375 px como propietario y como administrador | Todas las opciones visibles, sin desplazamiento horizontal y con "Cerrar sesión" | 7 y 8 opciones visibles, sin desborde, botón visible | Aprobado |
+| P-90 | Menú a 768 px y 390 px como propietario y como administrador | Barra con logo y botón ☰; al tocarlo, todas las opciones y "Cerrar sesión", sin desplazamiento horizontal | Opciones completas al abrirlo; se cierra al elegir una | Aprobado |
 | P-91 | Regla con validador sin haberlo registrado | 400 | 400 "Registra primero a tu validador externo" | Aprobado |
 | P-92 | Validador con el correo del propio titular y con datos inválidos | 400 y 400 | 400 y 400 | Aprobado |
 | P-93 | Registrar el validador y verlo | 200 y sus datos | 200 y nombre, correo y teléfono | Aprobado |
@@ -4257,6 +4303,12 @@ Tabla: Pruebas funcionales del backend
 | P-124 | Dispositivo que ya no existe | El servicio de push lo rechaza y se borra solo | Se borró (0 quedan) | Aprobado |
 | P-125 | Enviar un push a un Chrome real suscrito con la clave VAPID | El servicio de push lo acepta | 201 de Google | Aprobado |
 | P-126 | Versión compilada: service worker y manifiesto | ngsw-worker.js activo; manifiesto instalable con ícono maskable | Así fue | Aprobado |
+| P-127 | Tablas de Mis Activos y de Administración a 390 px | Cada fila es una tarjeta y cada dato lleva su nombre | Así fue; acciones al pie | Aprobado |
+| P-128 | Botones de acción en tablas y tarjetas | Íconos con nombre al pasar el mouse y para el lector de pantalla | Editar, Activar/Desactivar, Documentos, Leer/Escuchar y Eliminar con ícono | Aprobado |
+| P-129 | Tamaños de letra medidos en Administración a 390 px | Ninguno menor a 13 px | Entre 13 y 26 px; casi todo en 14 y 16 px | Aprobado |
+| P-130 | Claves VAPID mal pegadas en el servidor | La API sigue funcionando y solo se apagan las notificaciones | Arranca y deja el motivo en el registro | Aprobado |
+| P-131 | Simular Vercel con la dirección del puerto 5432 | Se conecta por el puerto 6543 (modo transacción) | Conectó por el 6543 | Aprobado |
+| P-132 | Pantallas con código por correo (registro, recuperar, portal, validador, herederos) | Aviso para revisar Spam o Correo no deseado | Aviso visible en las cinco | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -4293,14 +4345,51 @@ Tabla: Pruebas de seguridad
 
 ### 10.4 Pruebas responsive
 
-El sistema tiene reglas para pantallas pequeñas: hasta 768 px el menú lateral pasa a ser una barra superior con la marca y el usuario (con su botón "Cerrar sesión") en la primera fila, y todas las opciones del menú en una o más filas debajo, sin quedar ocultas a la derecha; las tarjetas se reorganizan. Antes del 29/11/2026 el menú se desplazaba de lado y cortaba "Suscripción", y el botón para cerrar sesión no aparecía en tablet ni en celular. Se comprobó con un navegador automatizado a 768 px y 375 px, con el propietario (7 opciones) y con el administrador (8 opciones): ninguna opción queda fuera de la pantalla, no hay desplazamiento horizontal y "Cerrar sesión" está visible.
+El sistema se adapta a tres tamaños: PC, tablet (768 px) y celular (390 px). En la PC el menú es una columna a la izquierda. Hasta 768 px el menú pasa a una barra superior fija con el logo y un botón hamburguesa (☰) que despliega todas las opciones, el nombre del usuario y "Cerrar sesión". En el celular (hasta 640 px), cada fila de una tabla se muestra como una tarjeta con el nombre de cada dato, y las pestañas de Administración van en una fila que se desliza con el dedo. Antes del 29/11/2026 el menú se desplazaba de lado y cortaba "Suscripción"; el 29/11 se mostró en varias filas, y el 30/11, tras probarlo en un celular real, se cambió al botón hamburguesa porque las filas ocupaban media pantalla y las tablas se encimaban.
 
-![Vista de PC: dashboard](docs/capturas/30-dashboard.png)
+:::paso 10.4.1 Adaptar el menú, las tablas y los botones al celular
+Objetivo: Que el sistema se use cómodamente en un celular: menú plegable, tablas legibles y botones fáciles de tocar.
+Acción:
+1. En `components/sidebar`, agregar el botón hamburguesa junto al logo (`aria-expanded` y `aria-controls`), envolver el menú y el usuario en `.menu` y guardar en un `signal` si está abierto; al elegir una opción se cierra solo. En `sidebar.css`, hasta 768 px, la barra queda fija arriba y `.menu` solo se ve abierta.
+2. Crear `core/tablas-responsivas.ts`, que copia el título de cada columna (`<th>`) en el atributo `data-label` de cada celda, y llamarlo desde `app.ts`. Un `MutationObserver` lo repite cuando Angular dibuja filas nuevas.
+3. En `styles.css`, hasta 640 px, ocultar el encabezado de las tablas `.tabla` y mostrar cada fila como una tarjeta en dos columnas; el nombre del dato sale de `data-label` con `td::before`, y la columna de acciones va al pie.
+4. Cambiar los botones de texto de las tablas y tarjetas (Editar, Activar/Desactivar, Documentos, Leer/Escuchar, Eliminar) por botones `.accion` con ícono, `title` y `aria-label`.
+5. Dejar espacio al final de cada pantalla (`padding-bottom`) para que los botones flotantes del asistente y de accesibilidad no tapen el último contenido.
+Comando:
+```
+// frontend/src/app/core/tablas-responsivas.ts (fragmento)
+function etiquetar(tabla: HTMLTableElement): void {
+  const titulos = Array.from(tabla.querySelectorAll('thead th')).map(th => th.textContent?.trim() ?? '');
+  tabla.querySelectorAll('tbody tr').forEach(fila => {
+    let columna = 0;
+    for (const celda of Array.from((fila as HTMLTableRowElement).cells)) {
+      celda.setAttribute('data-label', titulos[columna] ?? '');
+      columna += celda.colSpan || 1;
+    }
+  });
+}
 
+/* frontend/src/styles.css (fragmento) */
+@media (max-width: 640px) {
+  .tabla thead { display: none; }
+  .tabla tr { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 14px; padding: 14px;
+              border: 1px solid var(--borde); border-radius: 12px; }
+  .tabla td::before { content: attr(data-label); display: block; font-size: var(--fs-xs);
+                      font-weight: 700; text-transform: uppercase; color: var(--tx-suave); }
+}
+```
+Explicación: La tabla HTML sigue siendo la misma en todos los tamaños, así que no se duplica ninguna pantalla: solo cambia la forma de mostrarla. El atributo `data-label` se pone una sola vez para todas las tablas del sistema, sin tocar cada plantilla. El botón hamburguesa es un botón real, que se maneja con el teclado y que el lector de pantalla anuncia como "Abrir menú" o "Cerrar menú". Los botones con ícono ocupan menos espacio y, en pantallas táctiles, miden al menos 40 px, como recomiendan las pautas de accesibilidad.
+Evidencia:
+![Celular (390 px): menú hamburguesa abierto](docs/capturas/10-4_menu_hamburguesa.png)
+![Celular (390 px): la tabla de activos como tarjetas, con botones de ícono](docs/capturas/10-4_tabla_tarjetas.png)
+![Celular (390 px): Administración con las pestañas deslizables y los planes como tarjetas](docs/capturas/10-4_admin_celular.png)
 ![Vista de tablet (768 px): dashboard](docs/capturas/10-4_responsive_tablet.png)
-
 ![Vista de celular (390 px): dashboard](docs/capturas/40-responsive.png)
-
+Resultado esperado: En el celular solo se ven el logo y el botón ☰; al tocarlo aparecen todas las opciones. Las tablas no se desbordan ni se enciman, y cada dato muestra su nombre.
+Error frecuente: Las tarjetas aparecen sin los nombres de los datos.
+Solución: La tabla no tiene la clase `tabla` o su encabezado no está en `<thead>`; `tablas-responsivas.ts` solo etiqueta las tablas `table.tabla` con `<thead>`.
+Verificación: Con F12 → modo dispositivo (390 px), cada `<td>` tiene `data-label` y la página no se desplaza de lado; en la PC el menú lateral y las tablas siguen como antes.
+:::
 
 ## 11. Registro de errores y soluciones
 
@@ -4318,6 +4407,10 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 9 | `NG5002 Unexpected closing tag "td"` | Una etiqueta de la plantilla quedó mal cerrada al editar | Restaurar el `@else` que faltaba en la celda | Compiló |
 | 10 | La descripción cifrada no entraba en la columna | `VARCHAR(300)` es corto para el texto cifrado | Cambiar la columna a `TEXT` (migración 009) | Se guardaron descripciones cifradas |
 | 11 | Un doble clic en "Guardar" creó dos herederos idénticos y superó el límite del plan | Dos pedidos llegaron a la vez y ambos pasaron las revisiones antes de que el primero guardara | Botón desactivado mientras se guarda; los pedidos de un usuario se atienden en fila; índice único en la base (migración 018) | Tres pedidos simultáneos crean un solo heredero |
+| 12 | La API publicada se cayó entera (`FUNCTION_INVOCATION_FAILED`, también `/api/salud`) | Una clave VAPID se pegó mal en Vercel y `web-push` lanzaba un error al cargar el módulo | `push.service.ts` atrapa el error y solo desactiva las notificaciones; se volvieron a pegar las claves sin comillas ni espacios | La API arrancó y la clave pública respondió 200 |
+| 13 | "No se pudo conectar con el servidor" al iniciar sesión; `/api/salud` decía "No se pudo conectar a la base de datos" | El modo sesión del pooler de Supabase (puerto 5432) admite 15 clientes y las instancias congeladas de Vercel no soltaban sus conexiones (`EMAXCONNSESSION`) | `database.ts` usa siempre el modo transacción (puerto 6543) cuando corre en Vercel; el `.env` local también pasó al 6543 | La API y el backend local se conectaron |
+| 14 | Los correos del sistema llegaban a Correo no deseado (Hotmail/Outlook) | La cuenta legadoseguroweb@gmail.com es nueva y aún no tiene reputación como remitente | Marcar el correo como "No es correo no deseado"; aviso en las pantallas con código; a futuro, un dominio propio con SPF y DKIM | Los siguientes correos llegan a la bandeja de entrada |
+| 15 | En el celular el menú ocupaba media pantalla y las tablas se encimaban | El diseño para pantallas pequeñas mostraba todas las opciones en filas y las tablas solo se desplazaban de lado | Menú hamburguesa y tablas como tarjetas (procedimiento 10.4.1) | Se lee y se usa bien a 390 px |
 
 
 ## 12. Despliegue en Vercel
@@ -4339,7 +4432,7 @@ Acción:
 2. Agregar la ruta `GET /api/cron/monitoreo`, que solo responde si llega con la clave `CRON_SECRET` que envía Vercel; limitar CORS al dominio del sitio (`FRONTEND_URL`); hacer configurable el número de conexiones (`DB_POOL_MAX`); crear `backend/public/robots.txt` para que Vercel no publique el código fuente; incluir `api` en `tsconfig.json`.
 3. Hacer commit y `git push`.
 4. En Vercel: **Add New → Project**, conectar GitHub (**Install**, solo el repositorio LegadoSeguroWeb), elegir la fila **backend** con **Import single project**, nombre `legadoseguro-api`, Root Directory `backend`, preset **Other**.
-5. En **Environment Variables**, pegar el contenido de `backend/.env` y ajustar: `DATABASE_URL` con el *Transaction pooler* de Supabase (puerto 6543), `DB_POOL_MAX=3`, `TRUST_PROXY=1`, `CRON_SECRET` (clave al azar), `API_PUBLIC_URL=https://legadoseguro-api.vercel.app` y `FRONTEND_URL=https://legadoseguro.vercel.app`. `ENCRYPTION_KEY` debe ser la misma que en local. Pulsar **Deploy**.
+5. En **Environment Variables**, pegar el contenido de `backend/.env` y ajustar: `DATABASE_URL` con el *Transaction pooler* de Supabase (puerto 6543), `DB_POOL_MAX=3`, `TRUST_PROXY=1`, `CRON_SECRET` (clave al azar), `API_PUBLIC_URL=https://legadoseguro-api.vercel.app` y `FRONTEND_URL=https://legadoseguro.vercel.app`. `ENCRYPTION_KEY` debe ser la misma que en local. Para las notificaciones (7.21.2), agregar `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` y `VAPID_SUBJECT` (con `mailto:`) sin comillas ni espacios. Pulsar **Deploy**.
 Comando:
 ```
 // backend/api/index.ts
@@ -4355,7 +4448,7 @@ export default app;
 # Clave al azar para CRON_SECRET (terminal)
 node -e "console.log(require('crypto').randomBytes(24).toString('hex'))"
 ```
-Explicación: En local se sigue usando `src/server.ts` (`npm run dev`), que enciende el servidor y programa el monitoreo cada hora; en Vercel no hay un servidor encendido todo el tiempo, sino una función que se ejecuta con cada pedido. Por eso el monitoreo pasa a un cron. Con muchas instancias a la vez conviene pocas conexiones por instancia y el *pooler* de transacciones de Supabase. Las variables se guardan en Vercel y nunca en el repositorio.
+Explicación: En local se sigue usando `src/server.ts` (`npm run dev`), que enciende el servidor y programa el monitoreo cada hora; en Vercel no hay un servidor encendido todo el tiempo, sino una función que se ejecuta con cada pedido. Por eso el monitoreo pasa a un cron. Con muchas instancias a la vez conviene pocas conexiones por instancia y el *pooler* de transacciones de Supabase (puerto 6543): el modo sesión (5432) solo admite 15 clientes y una instancia congelada no suelta los suyos. Por eso `src/config/database.ts` cambia el 5432 por el 6543 cuando detecta que corre en Vercel (variable `VERCEL`), aunque `DATABASE_URL` diga otra cosa. Las variables se guardan en Vercel y nunca en el repositorio.
 Evidencia:
 ![La API publicada responde con la hora de la base de datos](docs/capturas/12-3_api_salud.png)
 Resultado esperado: `https://legadoseguro-api.vercel.app/api/salud` responde `{"estado":"ok", "horaBaseDeDatos": ...}`.
@@ -4545,11 +4638,12 @@ Esta sección explica, con instrucciones sencillas y capturas, las operaciones p
 - **Mensajes y llave** (menú): escribe una carta o graba un audio para tus herederos, y guarda un secreto cuya llave se reparte entre ellos. Imprime las partes y entrégaselas: no se vuelven a mostrar.
 - **Tarjeta de emergencia** (en Mis Herederos): imprime la hoja con los pasos y el QR al portal, y guárdala con tus papeles.
 - **¿Sigues ahí?**: si recibes la alerta de inactividad, confirma con el botón del correo (o tocando la notificación) que estás bien, sin tu contraseña.
+- **¿No te llega el código?**: revisa la carpeta Spam o Correo no deseado y marca el correo como "No es spam"; así los siguientes llegan a tu bandeja.
 - **Instalar la app y activar notificaciones**: en el Dashboard (o en tu espacio de heredero), pulsa **Activar notificaciones** y acepta el permiso; con **Instalar app** queda como aplicación en tu celular. En iPhone, primero "Compartir → Agregar a inicio".
 
 ### 14.8 Cómo cerrar sesión
 
-Pulsa **Cerrar sesión** abajo a la izquierda, bajo tu nombre (en tablet y celular, arriba a la derecha). Tu nombre abre tu **perfil**, donde puedes cambiar tus datos y tu contraseña.
+Pulsa **Cerrar sesión** abajo a la izquierda, bajo tu nombre. En tablet y celular, toca el botón ☰ arriba a la derecha: ahí están todas las opciones, tu nombre y **Cerrar sesión**. Tu nombre abre tu **perfil**, donde puedes cambiar tus datos y tu contraseña.
 
 ![Mi perfil](docs/capturas/28-perfil.png)
 
