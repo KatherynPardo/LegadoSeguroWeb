@@ -6,8 +6,16 @@ import webpush from 'web-push';
 import { pool } from '../config/database';
 import { VAPID_PRIVATE_KEY, VAPID_PUBLIC_KEY, VAPID_SUBJECT } from '../config/env';
 
-const activo = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
-if (activo) webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
+// Una clave mal pegada (comillas, espacios, sin "mailto:") no debe tumbar todo el backend: solo se desactiva el push
+let activo = Boolean(VAPID_PUBLIC_KEY && VAPID_PRIVATE_KEY);
+if (activo) {
+  try {
+    webpush.setVapidDetails(VAPID_SUBJECT, VAPID_PUBLIC_KEY!, VAPID_PRIVATE_KEY!);
+  } catch (e) {
+    activo = false;
+    console.error('Notificaciones push desactivadas, claves VAPID inválidas:', (e as Error).message);
+  }
+}
 
 export class ReglaPush extends Error {
   constructor(mensaje: string, public estado: number) {
