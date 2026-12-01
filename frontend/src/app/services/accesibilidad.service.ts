@@ -25,10 +25,6 @@ export class AccesibilidadService {
     inject(Router).events.subscribe(e => { if (e instanceof NavigationStart) this.detenerLectura(); });
   }
 
-  alternarTema(): void {
-    this.tema.update(t => (t === 'claro' ? 'oscuro' : 'claro'));
-  }
-
   cambiarEscala(paso: 1 | -1): void {
     const i = ESCALAS.indexOf(this.escala()) + paso;
     this.escala.set(ESCALAS[Math.min(Math.max(i, 0), ESCALAS.length - 1)]);

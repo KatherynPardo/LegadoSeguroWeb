@@ -1,10 +1,10 @@
 # Propuesta de mejoras de LegadoSeguro (borrador)
 
-**Autoras:** Katheryn Pardo Acosta, Fiorella Stefany Cabanillas Rojas · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02 · **Fecha:** 29/11/2026
+**Autora:** Katheryn Pardo Acosta · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02 · **Fecha:** 30/11/2026
 
 ## 1. Resumen
 
-**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** que el grupo propuso para el sistema, ordenadas de mayor a menor impacto. Al 29/11/2026 hay **once implementadas y probadas** (M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12), una configurada (M13: correo, redes y datos del comercio en el sitio; faltan abrir las cuentas) y una propuesta (M6, idiomas). El sistema está publicado en https://legadoseguro.vercel.app. Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración del grupo, no una medición.
+**LegadoSeguro** es una plataforma web donde una persona registra sus activos digitales, designa herederos y define una regla para entregarlos solo cuando corresponde. Este borrador resume las **trece mejoras** propuestas para el sistema, ordenadas de mayor a menor impacto. Al 30/11/2026 hay **once implementadas y probadas** (M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12), una configurada (M13: correo, redes y datos del comercio en el sitio; faltan abrir las cuentas) y una propuesta (M6, idiomas). El sistema está publicado en https://legadoseguro.vercel.app. Cada una se muestra con una **captura real**, si ya funciona, o con un **boceto de diseño**, si todavía es una propuesta. El impacto es una valoración de la autora, no una medición.
 
 ![Mapa de las trece mejoras, ordenadas por impacto](docs/capturas/mejoras-0_mapa.png)
 
@@ -96,7 +96,7 @@
 
 **Qué es.** Una hoja imprimible con las instrucciones para el heredero y un código QR que lleva al portal. No contiene datos sensibles.
 
-**Cómo está.** Funciona desde **Mis Herederos → Tarjeta de emergencia**; al imprimir sale solo la hoja. En local el QR apunta a localhost; después del despliegue apuntará a la dirección pública.
+**Cómo está.** Funciona desde **Mis Herederos → Tarjeta de emergencia**; al imprimir sale solo la hoja. El QR apunta al portal del sitio publicado (https://legadoseguro.vercel.app/portal).
 
 ![Captura real: tarjeta de emergencia](docs/capturas/mejora-11_tarjeta.png)
 
@@ -146,8 +146,9 @@ Tabla: Cronograma real
 | Lunes 23 y martes 24/11 | M3, M1, M5, M2 y M12 implementadas y probadas; M4 probada en el ambiente de pruebas de Niubiz |
 | Del 25 al 28/11 | Boleta y factura en PDF, correlativos sin saltos, manual y capturas |
 | Domingo 29/11 | Planes administrables, bandejas del administrador (pagos, reclamos, fallecimientos), validador externo, comprobante por correo; M7, M8, M10 y M11 implementadas y probadas de punta a punta |
-| Martes 01/12 | Exposición |
 | Domingo 29/11 (noche) | Despliegue en Vercel; M13 configurada; M9 implementada |
+| Lunes 30/11 | Diseño para celular (menú hamburguesa, tablas como tarjetas, botones con ícono), escala de letra y jerarquía visual; arreglo de conexiones a la base en Vercel; datos de prueba depurados para la prueba desde cero |
+| Martes 01/12 | Exposición y prueba del sistema desde cero |
 | Después de la exposición | M6 (idiomas) y abrir las redes sociales |
 
 ## Referencias

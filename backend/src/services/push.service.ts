@@ -17,12 +17,6 @@ if (activo) {
   }
 }
 
-export class ReglaPush extends Error {
-  constructor(mensaje: string, public estado: number) {
-    super(mensaje);
-  }
-}
-
 export type Suscripcion = { endpoint: string; keys: { p256dh: string; auth: string } };
 export type DuenoPush = { idUsuario: number } | { correoHeredero: string };
 

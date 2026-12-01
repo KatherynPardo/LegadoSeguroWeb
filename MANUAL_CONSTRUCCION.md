@@ -1,6 +1,6 @@
 # Manual de construcción de LegadoSeguro
 
-**Autoras:** Katheryn Pardo Acosta, Fiorella Stefany Cabanillas Rojas · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02
+**Autora:** Katheryn Pardo Acosta · **Curso:** JavaScript Avanzado (UTP) · **Ciclo:** VI, 2026-02
 
 ## 1. Presentación y análisis del proyecto
 
@@ -12,10 +12,10 @@ El sistema tiene tres piezas que se construyen en este orden: la base de datos e
 Angular (puerto 4200)  ──HTTP/JSON──►  Express (puerto 5000)  ──SQL──►  Supabase (PostgreSQL)
 ```
 
-### 1.1 Nombre del sistema y del grupo
+### 1.1 Nombre del sistema y autora
 
 - **Sistema:** LegadoSeguro, plataforma web de gestión de legado y testamento digital.
-- **Grupo:** Katheryn Pardo Acosta y Fiorella Stefany Cabanillas Rojas.
+- **Autora:** Katheryn Pardo Acosta (proyecto individual).
 - **Curso:** JavaScript Avanzado, Universidad Tecnológica del Perú (UTP), ciclo VI, periodo 2026-02.
 - **Repositorio:** https://github.com/KatherynPardo/LegadoSeguroWeb (rama `master`).
 
@@ -4709,7 +4709,7 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 
 ## 16. Cierre del proyecto
 
-**Resultados obtenidos.** Módulos terminados: login, registro con verificación, recuperación de contraseña, activos (con bancos, montos cifrados e historial), herederos (con verificación y límite de plan), reglas de liberación, procesos con monitoreo automático, checklist de documentos con portal del heredero, suscripción, dashboard, reportes, historial, administración y perfil. Base de datos de **33 tablas** con 22 migraciones documentadas.
+**Resultados obtenidos.** Módulos terminados: login, registro con verificación, recuperación de contraseña, activos (con bancos, montos cifrados e historial), herederos (con verificación y límite de plan), reglas de liberación, procesos con monitoreo automático, checklist de documentos con portal del heredero, portal del validador externo, reporte de fallecimiento, suscripción con pagos en el ambiente de pruebas de Niubiz, dashboard, reportes, historial, administración (usuarios, planes, pagos, reclamos, fallecimientos, monitoreo, documentos y auditoría) y perfil; además, once mejoras de la propuesta (M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12). Base de datos de **39 tablas** con 30 migraciones documentadas, 16 requerimientos funcionales y 137 pruebas aprobadas.
 
 - **URL pública:** https://legadoseguro.vercel.app (API: https://legadoseguro-api.vercel.app).
 - **GitHub:** https://github.com/KatherynPardo/LegadoSeguroWeb
@@ -4721,17 +4721,24 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 - La selfie del heredero se guarda como evidencia, pero no se compara automáticamente con su DNI. La pantalla solo revisa que haya un rostro bien encuadrado, y esa revisión depende de descargar el modelo por internet; no la valida el backend.
 - El reporte de fallecimiento se basa en la declaración jurada del heredero y en el número del acta: el sistema no consulta al RENIEC si la persona falleció ni recibe el archivo del acta. El administrador lo revisa a mano.
 - No se adjuntan archivos.
-- Los correos reales requieren configurar una cuenta SMTP.
+- Los correos salen de una cuenta Gmail de la marca (legadoseguroweb@gmail.com); al ser nueva, algunos proveedores como Hotmail los mandan a Correo no deseado.
 - Las pruebas responsive cubren celular, tablet (768 px) y PC.
 
 **Mejoras futuras**
-- Portal del validador externo y comparación facial de la selfie.
-- Indicaciones por activo que viajan al heredero cuando se libera el proceso.
-- Cobro real con Niubiz (afiliación y certificación) y despliegue en la nube.
+- M6: idiomas (inglés primero; el quechua, revisado por un hablante).
+- Comparación de la selfie con la foto del DNI y prueba de vida, con un proveedor de biometría.
+- Cobro real con Niubiz (afiliación y certificación) y comprobantes válidos ante la SUNAT.
+- Dominio propio con correos institucionales, y abrir las redes sociales de la marca (M13).
 - Notificaciones por SMS o llamada, y autenticador (TOTP).
 - Subida de documentos con Supabase Storage.
+- Pruebas automáticas con `npm test` y revisión de los textos legales por un abogado.
 
-**Conclusiones del grupo.** *(Se completan al cierre del curso.)*
+**Conclusiones.**
+- LegadoSeguro resuelve un problema real: que el legado digital de una persona llegue a sus herederos solo cuando corresponde, con verificaciones en cada paso y con la posibilidad de que el titular detenga el proceso si sigue activo.
+- La separación en frontend (Angular 22 con *signals*), backend (Express con TypeScript, en rutas, controladores y servicios) y base de datos (PostgreSQL con migraciones versionadas) permitió agregar módulos y mejoras sin rehacer lo anterior.
+- La seguridad se diseñó por tipo de dato: bcrypt para lo que solo se compara, AES-256-GCM para lo que debe leerse después, huellas SHA-256 para códigos y enlaces, y cifrado en el navegador con el esquema de Shamir para lo que ni el propio sistema debe poder abrir.
+- Publicar el sistema mostró problemas que no aparecen en local (módulos ES en Vercel, conexiones agotadas en el modo sesión de Supabase, variables mal copiadas); documentarlos en la sección 11 permite repetir el despliegue sin tropezar con lo mismo.
+- Probar cada procedimiento y registrar la evidencia real hizo que el manual sirva para reconstruir el proyecto desde cero.
 
 
 ## 17. Checklist final antes de entregar

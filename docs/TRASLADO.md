@@ -6,7 +6,7 @@ Todo lo necesario para continuar el proyecto en otro equipo o en otra sesión de
 
 **LegadoSeguro** es una plataforma web de gestión de legado y testamento digital. El **propietario** registra sus activos digitales (cuentas, correos, tarjetas…), designa **herederos** y define una **regla de liberación**; si deja de entrar durante cierto tiempo, el sistema abre un proceso y entrega los activos a los herederos que lo confirman. Un **administrador** supervisa usuarios, auditoría y catálogo de documentos.
 
-- **Autoras:** Katheryn Pardo Acosta y Fiorella Stefany Cabanillas Rojas.
+- **Autora:** Katheryn Pardo Acosta (proyecto individual; su compañera se retiró del curso).
 - **Curso:** JavaScript Avanzado, UTP, ciclo VI, 2026-02.
 - **Repositorio:** https://github.com/KatherynPardo/LegadoSeguroWeb (rama `master`).
 - **Proyectos distintos (no mezclar):** SkillBank (Spring Boot) e Integrador I.
