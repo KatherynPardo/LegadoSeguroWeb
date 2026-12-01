@@ -361,6 +361,16 @@ small, .small { font-size: var(--fs-sm); }
   white-space: nowrap;
 }
 
+/* En una tabla, la celda de acciones debe seguir siendo celda: con display:flex no se estira
+   a la altura de la fila y su línea inferior queda desnivelada respecto de las demás */
+td.botones-fila {
+  display: table-cell;
+  text-align: right;
+  vertical-align: middle;
+}
+td.botones-fila .accion + .accion,
+td.botones-fila .btn + .btn { margin-left: 4px; }
+
 .accion {
   display: inline-flex;
   align-items: center;
