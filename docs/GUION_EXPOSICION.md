@@ -100,7 +100,7 @@ Tabla: Problemas posibles y qué hacer
 | Problema | Qué hacer |
 |---|---|
 | No llega el código | Revisar Spam o Correo no deseado; usar **Reenviar código**; probar con un Gmail |
-| RENIEC no encuentra el DNI | Revisar los 8 dígitos; si el servicio no responde, mostrar el registro con la cuenta de Carlos ya creada |
+| RENIEC no encuentra el DNI | Revisar los 8 dígitos; si el servicio no responde, esperar unos segundos y volver a buscar, o probar con otro DNI real |
 | No llega la notificación | Revisar que el celular tenga permiso de notificaciones para el sitio y volver a pulsar **Activar notificaciones**; el correo llega igual |
 | El sitio no carga | Probar los datos del celular; como última opción, el sistema en local |
 | Error al iniciar sesión | Revisar `/api/salud`; si dice que no conecta con la base, esperar un minuto y reintentar |
