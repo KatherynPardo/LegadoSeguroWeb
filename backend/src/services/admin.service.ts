@@ -81,3 +81,41 @@ export async function adelantarAlerta(idAlerta: number, idAdmin: number, ip: str
   );
   return true;
 }
+
+// Procesos en la espera final (EN_ESPERA): cuándo terminaría la espera y si hay objeciones abiertas
+export async function listarProcesosEnEspera() {
+  const r = await pool.query(
+    `SELECT p.id_proceso AS id, u.nombres || ' ' || u.apellidos AS usuario, u.correo,
+            p.fecha_espera AS "fechaEspera", rl.dias_periodo_espera AS "diasEspera",
+            p.fecha_espera + make_interval(days => rl.dias_periodo_espera) AS "liberaDesde",
+            (SELECT COUNT(DISTINCT c.id_beneficiario)::int FROM confirmacion_beneficiario c
+              WHERE c.id_proceso = p.id_proceso AND c.resultado = 'CONFIRMADA') AS confirmaron,
+            EXISTS (SELECT 1 FROM objecion o WHERE o.id_proceso = p.id_proceso AND o.estado = 'ABIERTA') AS objetado
+     FROM proceso_liberacion p
+     JOIN usuario u ON u.id_usuario = p.id_usuario_propietario
+     JOIN regla_liberacion rl ON rl.id_regla = p.id_regla
+     WHERE p.estado = 'EN_ESPERA' AND p.fecha_fin IS NULL
+     ORDER BY p.id_proceso DESC`
+  );
+  return r.rows;
+}
+
+// Solo para pruebas y la demostración: hace que la espera final de un proceso termine ya, para ver la
+// liberación sin esperar los días de la regla. La liberación misma la hace el monitoreo (y respeta las objeciones).
+export async function adelantarEspera(idProceso: number, idAdmin: number, ip: string | null): Promise<boolean> {
+  const r = await pool.query(
+    `UPDATE proceso_liberacion p SET fecha_espera = NOW() - make_interval(days => rl.dias_periodo_espera)
+     FROM regla_liberacion rl
+     WHERE rl.id_regla = p.id_regla AND p.id_proceso = $1 AND p.estado = 'EN_ESPERA' AND p.fecha_fin IS NULL
+     RETURNING p.id_proceso`,
+    [idProceso]
+  );
+  if (r.rows.length === 0) return false;
+
+  await pool.query(
+    `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion, ip_origen)
+     VALUES ($1, 'ADELANTAR_ESPERA', 'proceso_liberacion', $2, 'El administrador adelantó el fin de la espera final (prueba)', $3)`,
+    [idAdmin, idProceso, ip]
+  );
+  return true;
+}

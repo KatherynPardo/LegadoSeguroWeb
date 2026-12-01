@@ -10,7 +10,7 @@ import { TipoActivo } from '../../models/activo.model';
 import { DatosRequisito, Requisito } from '../../models/documento.model';
 import { Modal } from '../../components/modal/modal';
 import { AuthService } from '../../services/auth.service';
-import { AlertaInactividad, BandejaPagos, ReclamoAdmin, RegistroAuditoria, ReporteFallecimiento, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ProcesoEnEspera, ReclamoAdmin, RegistroAuditoria, ReporteFallecimiento, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
 
 @Component({
   selector: 'app-admin',
@@ -26,6 +26,7 @@ export class Admin implements OnInit {
 
   // Monitoreo de inactividad
   alertas = signal<AlertaInactividad[]>([]);
+  procesosEspera = signal<ProcesoEnEspera[]>([]);
   resumen = signal<ResumenMonitoreo | null>(null);
   ejecutando = signal(false);
   mensajeMonitoreo = signal('');
@@ -111,6 +112,7 @@ export class Admin implements OnInit {
   // ---- Monitoreo ----
   cargarAlertas(): void {
     this.adminService.getAlertas().subscribe(lista => this.alertas.set(lista));
+    this.adminService.getProcesosEnEspera().subscribe(lista => this.procesosEspera.set(lista));
   }
 
   ejecutarMonitoreo(): void {
@@ -158,7 +160,25 @@ export class Admin implements OnInit {
         this.mensajeMonitoreo.set(r.mensaje);
         this.cargarAlertas();
       },
-      error: err => this.error.set(err.error?.mensaje ?? 'No se pudo adelantar la alerta')
+      error: err => {
+        this.error.set(err.error?.mensaje ?? 'No se pudo adelantar la alerta');
+        this.cargarAlertas(); // la lista pudo quedar vieja (por ejemplo, el propietario ya confirmó)
+      }
+    });
+  }
+
+  // Solo para pruebas y la demostración: termina ya la espera final; después se ejecuta el monitoreo para liberar
+  adelantarEspera(p: ProcesoEnEspera): void {
+    this.error.set('');
+    this.adminService.adelantarEspera(p.id).subscribe({
+      next: r => {
+        this.mensajeMonitoreo.set(r.mensaje);
+        this.cargarAlertas();
+      },
+      error: err => {
+        this.error.set(err.error?.mensaje ?? 'No se pudo adelantar la espera');
+        this.cargarAlertas();
+      }
     });
   }
 

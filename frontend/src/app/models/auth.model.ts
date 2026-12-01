@@ -38,6 +38,18 @@ export interface AlertaInactividad {
     estado: string; // ENVIADA | RESUELTA | VENCIDA
 }
 
+// Proceso de liberación en la espera final (Administración → Monitoreo)
+export interface ProcesoEnEspera {
+    id: number;
+    usuario: string;
+    correo: string;
+    fechaEspera: string;
+    diasEspera: number;
+    liberaDesde: string;
+    confirmaron: number;
+    objetado: boolean;
+}
+
 export interface ResumenMonitoreo {
     revisados: number;
     alertas: number;

@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
 import { DatosPlan, PlanAdmin } from '../models/suscripcion.model';
-import { AlertaInactividad, BandejaPagos, ReclamoAdmin, ReporteFallecimiento, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ProcesoEnEspera, ReclamoAdmin, ReporteFallecimiento, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
 
 // Servicio: administración de usuarios (solo rol ADMINISTRADOR)
 @Injectable({ providedIn: 'root' })
@@ -32,6 +32,16 @@ export class AdminService {
     // Solo para pruebas: vence ya el plazo de una alerta
     adelantarAlerta(id: number): Observable<{ mensaje: string }> {
         return this.http.post<{ mensaje: string }>(`${this.apiUrl}/alertas/${id}/adelantar`, {});
+    }
+
+    // Procesos en la espera final, con la fecha desde la que se liberan
+    getProcesosEnEspera(): Observable<ProcesoEnEspera[]> {
+        return this.http.get<ProcesoEnEspera[]>(`${this.apiUrl}/procesos-espera`);
+    }
+
+    // Solo para pruebas y la demostración: termina ya la espera final de un proceso
+    adelantarEspera(id: number): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/procesos/${id}/adelantar-espera`, {});
     }
 
     // Solo para la demostración: envía ya la alerta de inactividad (correo y notificación push)

@@ -48,10 +48,11 @@ Tabla: Pasos de la demostración
 | 9 | Repetir la simulación y, en la lista de alertas, pulsar **Adelantar plazo** y luego **Ejecutar monitoreo ahora** | "Así se ve qué pasa si el titular no responde" | Se abre el proceso de liberación y se avisa al heredero |
 | 10 | En incógnito, **/portal**: correo del heredero y su código | "El heredero no tiene contraseña" | Ve el proceso y su checklist de documentos |
 | 11 | Validar el DNI, aceptar el consentimiento y tomarse la selfie; confirmar | "Sin consentimiento expreso no se guarda la foto (Ley N.° 29733)" | La confirmación queda registrada |
-| 12 | Como propietario, **Procesos**: mostrar el proceso y que se puede **cancelar** | "Si el titular aparece, cancela todo" | Proceso cancelado |
-| 13 | Administración: **Usuarios**, **Pagos**, **Auditoría** | "Todo queda registrado con usuario, acción, fecha e IP" | Se ven las acciones de la demo |
+| 12 | Administración → Monitoreo → **Procesos en la espera final**: **Adelantar espera (prueba)** y luego **Ejecutar monitoreo ahora** | "La espera final dura los días de la regla; para la demo la adelanto" | El proceso queda LIBERADO y los herederos reciben el aviso |
+| 13 | En el portal del heredero, recargar | "Ahora sí ve lo que recibe: el activo, sus indicaciones, la carta y la caja con llave compartida" | Aparecen las entregas |
+| 14 | Administración: **Usuarios**, **Pagos**, **Auditoría** | "Todo queda registrado con usuario, acción, fecha e IP" | Se ven las acciones de la demo |
 
-Si sobra tiempo: **Suscripción** con la tarjeta de prueba (boleta en PDF que llega por correo), **Mensajes y llave** (caja cifrada con partes para los herederos) o el modo oscuro y la letra grande del botón de accesibilidad.
+Para mostrar que el titular puede detenerlo todo, antes del paso 12 se puede cancelar el proceso desde **Procesos** (con la cuenta del propietario); en ese caso no se llega a la liberación. Si sobra tiempo: **Suscripción** con la tarjeta de prueba (boleta en PDF que llega por correo), **Mensajes y llave** (caja cifrada con partes para los herederos) o el modo oscuro y la letra grande del botón de accesibilidad.
 
 ## 4. Cómo explicar el cifrado
 

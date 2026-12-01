@@ -1,7 +1,9 @@
 // Controlador de administración (solo rol ADMINISTRADOR).
 
 import { Request, Response } from 'express';
-import { adelantarAlerta, cambiarEstado, listarAlertas, listarAuditoria, listarUsuarios } from '../services/admin.service';
+import {
+  adelantarAlerta, adelantarEspera, cambiarEstado, listarAlertas, listarAuditoria, listarProcesosEnEspera, listarUsuarios
+} from '../services/admin.service';
 import { ejecutarMonitoreo } from '../services/monitoreo.service';
 import { pool } from '../config/database';
 import { obtenerIp } from '../utils/ip';
@@ -97,6 +99,36 @@ export async function adelantarVencimiento(req: Request, res: Response) {
   } catch (error) {
     console.error('Error al adelantar la alerta:', error);
     res.status(500).json({ mensaje: 'Error al adelantar la alerta' });
+  }
+}
+
+export async function obtenerProcesosEnEspera(_req: Request, res: Response) {
+  try {
+    res.json(await listarProcesosEnEspera());
+  } catch (error) {
+    console.error('Error al listar los procesos en espera:', error);
+    res.status(500).json({ mensaje: 'Error al listar los procesos en espera' });
+  }
+}
+
+// Solo para pruebas y la demostración: termina ya la espera final de un proceso
+export async function adelantarFinEspera(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ mensaje: 'Proceso no válido' });
+    return;
+  }
+
+  try {
+    const hecho = await adelantarEspera(id, res.locals.usuarioId, obtenerIp(req));
+    if (!hecho) {
+      res.status(404).json({ mensaje: 'El proceso no existe o ya no está en la espera final' });
+      return;
+    }
+    res.json({ mensaje: 'Espera adelantada: ejecuta el monitoreo para liberar el legado' });
+  } catch (error) {
+    console.error('Error al adelantar la espera:', error);
+    res.status(500).json({ mensaje: 'Error al adelantar la espera' });
   }
 }
 

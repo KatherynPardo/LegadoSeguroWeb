@@ -237,6 +237,30 @@
     </table>
   </div>
 
+  <h2 class="subtitulo">Procesos en la espera final</h2>
+  <div class="tarjeta">
+    <p class="nota-tipos">Cuando confirman los herederos que pide la regla, empieza la espera final: el titular todavía puede cancelar y los herederos pueden presentar una objeción. Al terminar, el monitoreo libera el legado. Para la demostración, <strong>Adelantar espera</strong> la termina ya y después se pulsa <strong>Ejecutar monitoreo ahora</strong>; un proceso con una objeción abierta no se libera.</p>
+    <table class="tabla">
+      <thead><tr><th>Propietario</th><th>Confirmaron</th><th>Espera desde</th><th>Se libera desde</th><th>Objeción</th><th></th></tr></thead>
+      <tbody>
+        @for (p of procesosEspera(); track p.id) {
+        <tr>
+          <td class="nombre">{{ p.usuario }}<span class="correo-chico">Proceso N.° {{ p.id }} · {{ p.correo }}</span></td>
+          <td>{{ p.confirmaron }}</td>
+          <td>{{ p.fechaEspera | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td>{{ p.liberaDesde | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td [class.inactivo]="p.objetado">{{ p.objetado ? 'Abierta' : 'No' }}</td>
+          <td class="botones-fila">
+            <button type="button" class="btn btn-sm btn-outline-secondary" title="Solo para pruebas: termina la espera final ahora" (click)="adelantarEspera(p)">Adelantar espera (prueba)</button>
+          </td>
+        </tr>
+        } @empty {
+        <tr><td colspan="6" class="vacio">No hay procesos en la espera final.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+
   }
 
   @if (pestana() === 'Documentos') {
