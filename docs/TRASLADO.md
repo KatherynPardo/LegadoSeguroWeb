@@ -114,7 +114,7 @@ El 30/11/2026 se depuraron otra vez (respaldo en `ia/respaldos/respaldo_2026-11-
 **Hecho:** todos los módulos; despliegue en Vercel (https://legadoseguro.vercel.app, sección 12); pagos con Niubiz en el ambiente de pruebas, comprobante en PDF y por correo; planes administrables; bandejas del administrador (pagos, reclamos, fallecimientos); validador externo; reporte de fallecimiento; retiro del consentimiento; Mi perfil documentado; y las mejoras M1, M2, M3, M4, M5, M7, M8, M9, M10, M11 y M12 (M13 configurada en el sitio); diseño para celular (menú hamburguesa, tablas como tarjetas, botones con ícono) y una sola escala de letra (30/11/2026).
 
 **Pendiente:**
-1. **Seguridad:** cambiar la contraseña de la base de Supabase, la contraseña de aplicación de Gmail y las contraseñas de los usuarios de prueba (se compartieron durante el desarrollo); al cambiarlas, actualizar `backend/.env` y las variables de Vercel y volver a desplegar.
+1. **Seguridad:** seguir el plan de contingencia del manual (sección 10.5, paso 10.5.2) para cambiar la contraseña de la base de Supabase, la contraseña de aplicación de Gmail y las contraseñas de los usuarios de prueba (se compartieron durante el desarrollo); al cambiarlas, actualizar `backend/.env` y las variables de Vercel y volver a desplegar.
 2. **Abrir las redes sociales** con la guía `docs/marca/LEEME.md`.
 3. **M6 · Idiomas** (inglés): traducir todas las pantallas.
 4. Sugerir el dominio correcto si el correo del heredero está mal escrito; herramienta del administrador para corregir correos; línea de recordatorio en los correos.

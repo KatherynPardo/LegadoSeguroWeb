@@ -92,6 +92,7 @@ Tabla: Requerimientos no funcionales
 | RNF-07 | Diseño responsive | Bootstrap y reglas propias: en tablet y celular, menú hamburguesa y tablas que se muestran como tarjetas (sección 10.4) |
 | RNF-08 | Usabilidad | Interfaz basada en el diseño de Figma, con mensajes de error claros, botones de acción con ícono, una sola escala de letra y jerarquía visual: la etiqueta resalta (15 px, negrita), el campo va igual o más chico (15 px) y la ayuda debajo, más pequeña y en gris (13 px) |
 | RNF-09 | Protección de datos personales (Ley N.° 29733) | La selfie del heredero solo se guarda con su consentimiento expreso, cifrada y con la fecha y la IP de la aceptación |
+| RNF-10 | Respuesta ante incidentes | Plan de contingencia (sección 10.5): contener cambiando secretos, investigar con la auditoría y rotar la clave de cifrado con `npm run rotar-clave` |
 
 ### 1.8 Roles de usuario
 
@@ -4326,6 +4327,10 @@ Tabla: Pruebas funcionales del backend
 | P-135 | Lista de procesos en la espera final (administrador) | Aparece el proceso con la fecha desde la que se libera | Aparece; se libera a los 7 días de la regla | Aprobado |
 | P-136 | Adelantar espera sin sesión y con un proceso inexistente | 401 y 404 | 401 y 404 | Aprobado |
 | P-137 | Adelantar espera de un proceso EN_ESPERA | 200; el monitoreo lo toma como listo para liberar; auditoría ADELANTAR_ESPERA | 200; listo para liberar; registrado en la auditoría | Aprobado |
+| P-138 | Consultar la base sin la clave de cifrado (prueba de filtración) | Montos, descripciones, indicaciones y mensajes ilegibles; descifrar con otra clave falla | Así fue; datos de contacto legibles | Aprobado |
+| P-139 | Rotar la clave en simulación y con la clave actual equivocada | Ninguno de los dos cambia la base | Sin cambios; transacción revertida | Aprobado |
+| P-140 | Rotar la clave con --aplicar | Se leen con la clave nueva, la vieja ya no sirve, queda ROTAR_CLAVE_CIFRADO | Así fue | Aprobado |
+| P-141 | Cambiar JWT_SECRET | Un token emitido antes se rechaza | invalid signature | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
@@ -4407,6 +4412,156 @@ Error frecuente: Las tarjetas aparecen sin los nombres de los datos.
 Solución: La tabla no tiene la clase `tabla` o su encabezado no está en `<thead>`; `tablas-responsivas.ts` solo etiqueta las tablas `table.tabla` con `<thead>`.
 Verificación: Con F12 → modo dispositivo (390 px), cada `<td>` tiene `data-label` y la página no se desplaza de lado; en la PC el menú lateral y las tablas siguen como antes.
 :::
+
+### 10.5 Plan de contingencia ante incidentes de seguridad
+
+Qué hacer si alguien ataca el sistema o roba los datos. El plan parte de lo que el sistema ya protege por diseño (sección 10.3): las contraseñas se guardan con bcrypt; las descripciones, montos, indicaciones, mensajes y selfies con AES-256-GCM; los códigos y enlaces como huella SHA-256; y la caja con llave compartida (M7) se cifra en el navegador. La clave que descifra (`ENCRYPTION_KEY`) no está en la base, sino en las variables de entorno de Vercel y en `backend/.env`. Los nombres, el DNI, el correo y el teléfono de usuarios y herederos, y el nombre de cada activo, se guardan **sin cifrar**.
+
+Tabla: Plan de respuesta ante un incidente
+| Paso | Qué se hace | Cuándo | Procedimiento |
+|---|---|---|---|
+| 1. Evaluar | Saber qué datos quedaron expuestos | Al detectar el incidente | 10.5.1 |
+| 2. Contener | Cambiar todas las contraseñas y claves; `JWT_SECRET` cierra todas las sesiones | De inmediato | 10.5.2 |
+| 3. Investigar | Revisar la auditoría (usuario, acción, fecha e IP) y los registros de Vercel y Supabase | Primeras horas | 10.5.3 |
+| 4. Rotar la clave de cifrado | Volver a cifrar todo con una clave nueva si se sospecha que se filtró `ENCRYPTION_KEY` | Si la clave pudo verse | 10.5.4 |
+| 5. Avisar | A la Autoridad Nacional de Protección de Datos Personales y a los titulares y herederos afectados | Según la Ley N.° 29733 y su reglamento (plazos a confirmar con un abogado) | — |
+| 6. Recuperar y aprender | Restaurar desde un respaldo si hubo daño; registrar la causa y la corrección en la sección 11 | Al cerrar el incidente | — |
+
+:::paso 10.5.1 Evaluar qué expone una filtración de la base
+Objetivo: Saber con datos reales qué vería quien robe la base de datos sin la clave de cifrado.
+Acción:
+1. Ejecutar la prueba `docs/herramientas/prueba-contingencia.ts`, que crea un propietario temporal con un activo, una heredera y una carta, y consulta la base directamente, como lo haría un atacante.
+2. Comparar qué columnas se leen y cuáles salen como `enc:…`.
+3. Intentar descifrar con una clave que no es la real.
+Comando:
+```
+# Terminal, dentro de la carpeta backend (crea y borra sus propios datos)
+npx tsx ../docs/herramientas/prueba-contingencia.ts
+```
+Explicación: AES-256-GCM agrega una etiqueta de autenticación; con otra clave el descifrado no devuelve basura, sino que falla. Por eso, robar solo la base no basta para leer montos, indicaciones ni mensajes. Lo que sí queda expuesto son los datos de contacto (nombre, DNI, correo, teléfono) y el nombre de cada activo: cifrarlos es una mejora futura (sección 16).
+Evidencia:
+resultado: Lo que ve quien roba la base, con datos de prueba (01/12/2026)
+```resultado
+usuario.nombres=Prueba  usuario.dni=00000088  usuario.correo=prueba.contingencia@example.com  usuario.password_hash=$2a$10$hashDePrueba
+activo.nombre=Cuenta de prueba  activo.descripcion=enc:Hi7DKjkdEfbDnxPN:RJpaX4Q…  activo.monto_cifrado=enc:fqUotL9KaJ/TXUz1:OSfeMYW…  activo.indicaciones_cifradas=enc:EfP44/+Gq8NnbvFL:cU5ea0K…
+beneficiario.nombres=Heredera  beneficiario.dni=00000099  beneficiario.correo=heredera.prueba@example.com
+mensaje.titulo=Carta de prueba  mensaje.contenido_cifrado=enc:X0mh7KmwQo5/NeWk:yCFhI4E…
+OK    Montos, descripciones, indicaciones y mensajes están cifrados
+OK    Sin la clave correcta no se puede descifrar (GCM rechaza la etiqueta)
+```
+Resultado esperado: Los datos sensibles salen como `enc:…` y no se pueden leer sin la clave; los de contacto se leen.
+Error frecuente: Un dato sensible aparece legible en la base.
+Solución: Se guardó sin pasar por `cifrar()` (por ejemplo, datos anteriores al cifrado): ejecutar `npm run cifrar`, que cifra los que quedaron en texto normal.
+Verificación: `SELECT COUNT(*) FROM activo_digital WHERE descripcion IS NOT NULL AND descripcion NOT LIKE 'enc:%'` devuelve 0.
+:::
+
+:::paso 10.5.2 Contener: cambiar las contraseñas y claves y cerrar todas las sesiones
+Objetivo: Cortar el acceso del atacante en minutos.
+Acción:
+1. Generar valores nuevos al azar para `JWT_SECRET` y `CRON_SECRET`.
+2. Cambiar la contraseña de la base en Supabase (**Project Settings → Database → Reset database password**) y actualizar `DATABASE_URL`; revocar la contraseña de aplicación de Gmail y crear otra (`SMTP_PASS`); pedir a Niubiz nuevas credenciales si se vieron comprometidas.
+3. Poner los valores nuevos en `backend/.env` y en Vercel (**legadoseguro-api → Settings → Environments → Production**) y volver a desplegar (**Deployments → ⋯ → Redeploy**).
+4. Si un usuario fue el atacado, desactivarlo desde **Administración → Usuarios**.
+Comando:
+```
+# Terminal: un valor al azar para cada secreto (no se escribe en el código ni en el chat)
+node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+```
+Explicación: Cada sesión es un JWT firmado con `JWT_SECRET`. Al cambiar el secreto, ningún token anterior pasa la verificación (`invalid signature`), así que todas las sesiones, incluidas las del atacante, se cierran a la vez y cada persona debe volver a iniciar sesión. Cambiar la contraseña de la base corta el acceso directo a los datos.
+Evidencia:
+resultado: Prueba con un token real antes y después de cambiar el secreto (01/12/2026)
+```resultado
+OK    El token vale con el secreto actual
+OK    El mismo token se rechaza con un JWT_SECRET nuevo (invalid signature)
+```
+Resultado esperado: Después de volver a desplegar, cualquier sesión abierta recibe 401 y debe iniciar sesión otra vez.
+Error frecuente: Después del cambio el sitio responde "No se pudo conectar a la base de datos".
+Solución: Falta actualizar `DATABASE_URL` con la contraseña nueva en Vercel, o no se volvió a desplegar (las variables se aplican al desplegar).
+Verificación: `/api/salud` responde `"estado":"ok"` y un token viejo recibe 401.
+:::
+
+:::paso 10.5.3 Investigar con la auditoría
+Objetivo: Reconstruir qué se hizo, quién, cuándo y desde qué IP.
+Acción:
+1. En **Administración → Auditoría**, revisar las acciones recientes.
+2. En el **SQL Editor** de Supabase, agrupar las acciones del periodo sospechoso por tipo y por IP.
+3. Revisar los registros de Vercel (**legadoseguro-api → Logs**) y de Supabase (**Logs**) del mismo periodo.
+Comando:
+```
+-- SQL Editor de Supabase: acciones del último día, cuántas veces y desde cuántas IP
+SELECT accion, COUNT(*) AS veces, COUNT(DISTINCT ip_origen) AS ips, MAX(fecha) AS ultima
+FROM auditoria WHERE fecha > NOW() - INTERVAL '1 day'
+GROUP BY accion ORDER BY veces DESC;
+```
+Explicación: Cada acción importante queda en `auditoria` con el usuario, la acción, la fecha y la IP (RNF-05). Un pico de acciones, una acción rara (por ejemplo, desactivar usuarios) o una IP desconocida orientan la investigación.
+Evidencia:
+resultado: Acciones del día de las pruebas finales (01/12/2026)
+```resultado
+accion                     veces  ips  ultima
+MARCAR_DOCUMENTO_HEREDERO     12    0  2026-12-01 20:28
+EJECUTAR_MONITOREO             8    1  2026-12-01 20:32
+SIMULAR_INACTIVIDAD            6    1  2026-12-01 19:51
+ADELANTAR_ALERTA               5    1  2026-12-01 20:10
+AVISO_DOCUMENTOS_LISTOS        3    0  2026-12-01 20:29
+CONFIRMAR_PARTICIPACION        2    0  2026-12-01 20:17
+ADELANTAR_ESPERA               2    1  2026-12-01 20:31
+DESACTIVAR_USUARIO             1    1  2026-12-01 19:19
+```
+Resultado esperado: Se identifica qué acciones ocurrieron en el periodo y desde cuántas IP.
+Error frecuente: Algunas acciones aparecen sin IP (columna `ips` en 0).
+Solución: Son acciones del portal del heredero, que hoy no guardan la IP; guardarla es una mejora pendiente. Para ellas, revisar los registros de Vercel, que sí la tienen.
+Verificación: El número de acciones coincide con lo que muestra **Administración → Auditoría**.
+:::
+
+:::paso 10.5.4 Rotar la clave de cifrado
+Objetivo: Si se sospecha que se filtró `ENCRYPTION_KEY`, volver a cifrar todos los datos con una clave nueva, para que la vieja ya no sirva.
+Acción:
+1. Generar una clave nueva al azar (como en 10.5.2).
+2. Ejecutar `npm run rotar-clave` primero en simulación: descifra cada dato con la clave actual y no escribe nada.
+3. Ejecutarlo con `--aplicar`: dentro de **una sola transacción** descifra con la clave actual, cifra con la nueva y verifica que todo se lea con la nueva; si un solo dato falla, no se cambia nada. Queda en la auditoría como `ROTAR_CLAVE_CIFRADO`.
+4. Poner la clave nueva en `ENCRYPTION_KEY` (en `backend/.env` y en Vercel) y volver a desplegar de inmediato.
+Comando:
+```
+# Terminal, dentro de la carpeta backend
+NUEVA_ENCRYPTION_KEY=<clave nueva> npm run rotar-clave              # simulación
+NUEVA_ENCRYPTION_KEY=<clave nueva> npm run rotar-clave -- --aplicar # rota de verdad
+
+// backend/src/scripts/rotar-clave.ts (fragmento): las seis columnas cifradas del sistema
+activo_digital.descripcion · activo_digital.monto_cifrado · activo_digital.indicaciones_cifradas
+historial_monto.monto_cifrado · mensaje_postumo.contenido_cifrado · verificacion_beneficiario.selfie_cifrada
+```
+Explicación: Para poder recibir una clave explícita, `utils/cifrado.ts` ahora tiene `cifrarCon` y `descifrarCon` (`cifrar` y `descifrar` siguen usando la del `.env`). Entre el `--aplicar` y el nuevo despliegue, el sitio publicado todavía usa la clave anterior y no puede leer los datos ya rotados: por eso se hace con el sitio en mantenimiento y se despliega enseguida. La caja con llave compartida (M7) no se rota porque el servidor nunca tuvo su llave.
+Evidencia:
+resultado: Rotación con datos de prueba y simulación sobre la base real (01/12/2026)
+```resultado
+--- con un propietario de prueba (--solo-usuario) ---
+    1  activo_digital.descripcion
+    1  activo_digital.monto_cifrado
+    1  activo_digital.indicaciones_cifradas
+    1  mensaje_postumo.contenido_cifrado
+Simulación: 4 dato(s) se descifran bien con la clave actual. Para rotar, agrega --aplicar.
+OK    La simulación no cambia nada en la base
+No se cambió nada: Unsupported state or unable to authenticate data
+OK    Con la clave actual equivocada no se cambia nada (transacción revertida)
+Rotación aplicada: 4 dato(s). Ahora pon la clave nueva en backend/.env y en Vercel, y vuelve a desplegar.
+OK    Con la clave nueva se leen los datos | monto=2500.00
+OK    La clave anterior ya no sirve para esos datos
+OK    La rotación queda en la auditoría (ROTAR_CLAVE_CIFRADO)
+
+--- simulación sobre toda la base real (no escribe) ---
+    1  activo_digital.descripcion
+    1  activo_digital.monto_cifrado
+    1  historial_monto.monto_cifrado
+Simulación: 3 dato(s) se descifran bien con la clave actual. Para rotar, agrega --aplicar.
+```
+Resultado esperado: Después de aplicar y desplegar, el sistema lee todo con la clave nueva y la clave filtrada ya no descifra nada.
+Error frecuente: "No se cambió nada: Unsupported state or unable to authenticate data".
+Solución: La `ENCRYPTION_KEY` del `.env` no es la que cifró los datos; poner la clave actual correcta. La transacción se revierte, así que no hay datos a medio rotar.
+Verificación: El sistema muestra los montos y descripciones con normalidad y la auditoría registra `ROTAR_CLAVE_CIFRADO`.
+:::
+
+**Respaldos.** El plan gratuito de Supabase no ofrece respaldos descargables. Antes de cada depuración se guardó un respaldo en JSON de todas las tablas (`ia/respaldos/`, fuera de GitHub). Esos archivos contienen datos personales: deben guardarse en un lugar protegido y borrarse cuando ya no hagan falta. Con un plan de pago se activarían respaldos diarios y la recuperación a un punto en el tiempo.
+
 
 ## 11. Registro de errores y soluciones
 
@@ -4736,6 +4891,7 @@ Cuentas externas necesarias: Supabase (obligatoria); apiperu.dev y una cuenta de
 - Notificaciones por SMS o llamada, y autenticador (TOTP).
 - Subida de documentos con Supabase Storage.
 - Pruebas automáticas con `npm test` y revisión de los textos legales por un abogado.
+- Cifrar también el DNI, el teléfono y el nombre de los activos; guardar la IP en las acciones del portal del heredero; respaldos diarios cifrados con un plan de pago de Supabase.
 
 **Conclusiones.**
 - LegadoSeguro resuelve un problema real: que el legado digital de una persona llegue a sus herederos solo cuando corresponde, con verificaciones en cada paso y con la posibilidad de que el titular detenga el proceso si sigue activo.

@@ -8,7 +8,8 @@
     "build": "tsc",
     "start": "node dist/src/server.js",
     "cifrar": "tsx src/scripts/cifrar-existentes.ts",
-    "diccionario": "tsx src/scripts/generar-diccionario.ts"
+    "diccionario": "tsx src/scripts/generar-diccionario.ts",
+    "rotar-clave": "tsx src/scripts/rotar-clave.ts"
   },
   "license": "ISC",
   "type": "commonjs",

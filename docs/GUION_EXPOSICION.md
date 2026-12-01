@@ -85,6 +85,7 @@ Texto: "Ahorros 1000"  --(clave de 32 bytes + IV al azar)-->  enc:Ro4VIf2J...:9x
 Tabla: Preguntas y respuestas
 | Pregunta | Respuesta corta |
 |---|---|
+| ¿Qué pasa si los atacan y roban los datos? | Hay un plan de contingencia (sección 10.5 del manual). Si roban la base, ven datos de contacto pero no contraseñas, montos, indicaciones, mensajes ni selfies, porque están cifrados y la clave está guardada aparte. Se contiene cambiando todas las claves (cambiar JWT_SECRET cierra todas las sesiones), se investiga con la auditoría y, si se filtró la clave de cifrado, se rota con npm run rotar-clave, que vuelve a cifrar todo en una sola transacción. Después se avisa a la autoridad y a los afectados |
 | ¿Qué pasa si el administrador lee la base? | Ve las contraseñas como hash de bcrypt y los datos sensibles como texto cifrado. Sin la `ENCRYPTION_KEY` no puede leerlos, y la caja de M7 no la puede abrir nadie sin las partes de los herederos |
 | ¿Y si alguien se hace pasar por heredero? | Necesita el código que llega al correo del heredero, el DNI que registró el propietario y una selfie con consentimiento. Además el titular recibe la alerta y puede cancelar durante la espera final |
 | ¿La selfie se compara con la foto del DNI? | No. Eso requiere un proveedor de biometría y prueba de vida, fuera del alcance académico; está declarado como trabajo futuro |

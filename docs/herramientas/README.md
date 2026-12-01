@@ -15,6 +15,7 @@ Instala `jszip` (arma el .docx) y `puppeteer-core` (maneja Google Chrome para la
 
 | Archivo | Para qué sirve | Cómo se usa |
 |---|---|---|
+| `prueba-contingencia.ts` | Evidencia del plan de contingencia (manual 10.5): qué expone una filtración, rotación de la clave de cifrado y cierre de sesiones al cambiar `JWT_SECRET`; crea y borra sus propios datos | `npx tsx ../docs/herramientas/prueba-contingencia.ts` (desde `backend`) |
 | `generar-word.js` | Convierte `MANUAL_CONSTRUCCION.md` en el Word con el formato del curso | `node generar-word.js MANUAL_CONSTRUCCION_v8.docx` |
 | `PLANTILLA CARATULA.docx` | Carátula de la universidad que usa el generador | No se toca |
 | `generar-er.js` | Crea los diagramas ER (`docs/capturas/2-1_er_*.png`) desde el diccionario de datos | `node generar-er.js` (necesita internet) |
