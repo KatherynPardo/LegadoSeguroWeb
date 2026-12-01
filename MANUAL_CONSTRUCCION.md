@@ -3381,6 +3381,8 @@ const imagen = lienzo.toDataURL('image/jpeg', 0.7);
 Explicación: MediaPipe Face Detector es un modelo de aprendizaje automático (red neuronal BlazeFace) que corre dentro del navegador: recibe la imagen y devuelve los rostros que encuentra con su posición. La pantalla usa esa posición para pedir correcciones concretas (acercarse, centrarse, salir solo). Como se ejecuta en el equipo del heredero, la foto no se envía a ningún servicio externo para revisarla; solo se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). La librería se carga con `import()` dinámico para no hacer más pesada la página principal. Esta revisión es una ayuda para quien sube la foto y no reemplaza una verificación facial: el backend no puede comprobar el contenido de la imagen, y si el modelo no se logra descargar (por ejemplo, sin internet), la foto no se bloquea.
 Evidencia:
 ![Foto rechazada porque se detectan dos rostros](docs/capturas/7-14_rostro_rechazado.png)
+![Prueba en el sitio publicado (01/12/2026): como selfie se elige la foto de un gato](docs/capturas/7-14_rostro_gatito_elegido.png)
+![El portal rechaza la foto del gato: "No se detecta ningún rostro", y el botón Confirmar participación sigue desactivado](docs/capturas/7-14_rostro_gatito_rechazado.png)
 resultado: Fotos subidas por la pantalla del heredero y respuesta de la revisión (prueba real en el navegador)
 ```resultado
 animal (gato)        RECHAZADA: No se detecta ningún rostro. Toma una selfie donde se vea tu cara de frente.
@@ -3861,6 +3863,12 @@ resultado: Versión compilada servida en localhost (29/11/2026)
 service worker activo: http://localhost:4320/ngsw-worker.js
 manifiesto: {"nombre":"LegadoSeguro","display":"standalone","iconos":9,"maskable":true,"inicio":"/"} | icono 512: 200
 ```
+![Instalación en la computadora, paso 1 (sitio publicado, 01/12/2026): la tarjeta Notificaciones y app del portal del heredero, con Instalar app y Enviar prueba](docs/capturas/m9_instalar_pc_1.png)
+![Instalación en la computadora, paso 2: Chrome ofrece instalar LegadoSeguro como aplicación](docs/capturas/m9_instalar_pc_2.png)
+![Instalación en la computadora, paso 3: se agrega al menú Inicio, con acceso directo en el escritorio](docs/capturas/m9_instalar_pc_3.png)
+![Instalación en la computadora, paso 4: la aplicación queda instalada](docs/capturas/m9_instalar_pc_4.png)
+![Instalación en la computadora, paso 5: el ícono de LegadoSeguro en la barra de tareas de Windows](docs/capturas/m9_instalar_pc_5.png)
+![Instalación en la computadora, paso 6: el acceso directo de LegadoSeguro en el escritorio](docs/capturas/m9_instalar_pc_6.png)
 Resultado esperado: En Chrome (computadora o Android) aparece la opción de instalar; en iPhone, "Compartir → Agregar a inicio".
 Error frecuente: No aparece la opción de instalar.
 Solución: Solo aparece en HTTPS (el sitio publicado) o en localhost con la versión compilada, y no con `ng serve`; si ya está instalada, tampoco se vuelve a ofrecer.
@@ -4584,6 +4592,7 @@ Tabla: Errores encontrados y cómo se solucionaron
 | 14 | Los correos del sistema llegaban a Correo no deseado (Hotmail/Outlook) | La cuenta legadoseguroweb@gmail.com es nueva y aún no tiene reputación como remitente | Marcar el correo como "No es correo no deseado"; aviso en las pantallas con código; a futuro, un dominio propio con SPF y DKIM | Los siguientes correos llegan a la bandeja de entrada |
 | 15 | En el celular el menú ocupaba media pantalla y las tablas se encimaban | El diseño para pantallas pequeñas mostraba todas las opciones en filas y las tablas solo se desplazaban de lado | Menú hamburguesa y tablas como tarjetas (procedimiento 10.4.1) | Se lee y se usa bien a 390 px |
 | 16 | Tras "Simular inactividad", "Adelantar plazo" y "Ejecutar monitoreo ahora", el proceso no se abría | El monitoreo solo procesaba a quien llevaba de verdad los días de inactividad de su regla, y en la demostración el propietario había entrado ese mismo día | Una alerta vencida y sin respuesta abre el proceso aunque no se cumplan de nuevo los días (si el propietario entra, la alerta ya queda resuelta) | El proceso se abre y se avisa a los herederos |
+| 17 | "Enviar prueba" respondía "No hay dispositivos con las notificaciones activadas", aunque la tarjeta mostraba las notificaciones activas | Cada navegador tiene una sola suscripción; el servidor la había borrado (al depurar los datos de prueba) o estaba a nombre de otra persona que usó el mismo navegador, y la tarjeta solo miraba al navegador | Al abrir la tarjeta, si el navegador ya está suscrito, la suscripción se vuelve a registrar a nombre de quien tiene la sesión (`sincronizar()` en `avisos.service.ts`); mientras tanto, Desactivar y Activar de nuevo | La prueba llega al dispositivo |
 
 
 ## 12. Despliegue en Vercel

@@ -19,6 +19,10 @@ export class Avisos implements OnInit {
 
   async ngOnInit(): Promise<void> {
     this.activas.set(await this.avisos.suscrito());
+    if (this.activas()) {
+      // Mantiene el servidor al día con este dispositivo; si falla, la tarjeta sigue igual
+      try { await this.avisos.sincronizar(this.quien()); } catch { /* sin conexión o sesión vencida */ }
+    }
   }
 
   private async hacer(accion: () => Promise<string>, activas: boolean | null): Promise<void> {

@@ -67,6 +67,17 @@ export class AvisosService {
     return r.mensaje;
   }
 
+  // Si este navegador ya tiene una suscripción, la vuelve a registrar a nombre de quien tiene la sesión.
+  // Cubre dos casos: el servidor la borró (por ejemplo, al depurar datos) o en el mismo navegador entró
+  // otra persona (cada navegador tiene una sola suscripción, y el aviso debe llegarle a quien lo usa ahora).
+  async sincronizar(quien: Quien): Promise<boolean> {
+    if (!this.soportado || this.permiso !== 'granted') return false;
+    const actual = await firstValueFrom(this.swPush.subscription);
+    if (!actual) return false;
+    await firstValueFrom(this.http.post(this.ruta(quien), { suscripcion: actual.toJSON() }));
+    return true;
+  }
+
   async desactivar(quien: Quien): Promise<string> {
     const actual = await firstValueFrom(this.swPush.subscription);
     if (actual) {
