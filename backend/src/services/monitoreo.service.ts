@@ -29,9 +29,33 @@ export async function ejecutarMonitoreo(): Promise<ResumenMonitoreo> {
     "SELECT COUNT(*)::int AS n FROM regla_liberacion r JOIN usuario u ON u.id_usuario = r.id_usuario WHERE r.estado = 'ACTIVA' AND u.estado = 'ACTIVO'"
   );
 
-  const inactivos = await buscarInactivosReal();
   let alertas = 0;
   let iniciados = 0;
+
+  // Alertas vencidas sin respuesta: se abre el proceso. Lo que decide es que el propietario no volvió a
+  // entrar dentro del plazo de gracia (si hubiera entrado, el paso anterior ya la habría resuelto), así que
+  // no se vuelven a exigir los días de inactividad. Esto cubre también la alerta de "Simular inactividad".
+  const vencidas = await pool.query<Inactivo & { id_alerta: number }>(
+    `SELECT al.id_alerta, r.id_regla, r.id_usuario, r.dias_inactividad, r.dias_gracia, u.nombres, u.correo,
+            NOW() AS ultima_actividad
+     FROM alerta_inactividad al
+     JOIN regla_liberacion r ON r.id_regla = al.id_regla
+     JOIN usuario u ON u.id_usuario = al.id_usuario
+     WHERE al.estado = 'ENVIADA' AND al.fecha_limite <= NOW()
+       AND r.estado = 'ACTIVA' AND u.estado = 'ACTIVO'
+       AND NOT EXISTS (
+         SELECT 1 FROM proceso_liberacion p
+         WHERE p.id_usuario_propietario = al.id_usuario AND p.fecha_fin IS NULL
+       )`
+  );
+  for (const v of vencidas.rows) {
+    await iniciarProceso(v);
+    await pool.query("UPDATE alerta_inactividad SET estado = 'VENCIDA' WHERE id_alerta = $1", [v.id_alerta]);
+    iniciados++;
+  }
+
+  // Los que ya tienen un proceso abierto (incluidos los recién abiertos) quedan fuera de esta búsqueda
+  const inactivos = await buscarInactivosReal();
 
   for (const c of inactivos) {
     const pendiente = await pool.query(
