@@ -5,6 +5,7 @@ import type { FaceDetector } from '@mediapipe/tasks-vision';
 const VERSION = '1.2.3'; // la misma de @mediapipe/tasks-vision en package.json
 const WASM = `https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@${VERSION}/wasm`;
 const MODELO = 'https://storage.googleapis.com/mediapipe-models/face_detector/blaze_face_short_range/float16/1/blaze_face_short_range.tflite';
+const ESPERA_MS = 30000; // si el modelo no termina de cargar en 30 s, se avisa en lugar de esperar sin fin
 
 // Revisa en el navegador (con un modelo de visión por computador) que la selfie sea de una persona y esté bien encuadrada.
 // Es una ayuda para quien sube la foto: no reemplaza una verificación facial real.
@@ -26,14 +27,20 @@ export class RostroService {
   }
 
   // Devuelve null si la foto sirve, o un mensaje que explica qué corregir.
-  // Si el modelo no se puede cargar (sin internet), devuelve null: la foto sigue su camino y no se bloquea al usuario.
+  // Si el modelo no se puede cargar (sin internet, un bloqueador de anuncios o la protección contra rastreo del
+  // navegador), la foto NO se acepta sin revisar: se pide intentar de nuevo. Antes se aceptaba, y así una foto
+  // de un gato podía pasar en un navegador que bloqueaba la descarga (observación del 01/12/2026).
   async revisar(foto: HTMLCanvasElement): Promise<string | null> {
     let detector: FaceDetector;
     try {
-      detector = await this.cargar();
+      detector = await Promise.race([
+        this.cargar(),
+        new Promise<never>((_, falla) => setTimeout(() => falla(new Error('tiempo agotado')), ESPERA_MS))
+      ]);
     } catch {
-      this.detector = null; // se vuelve a intentar la próxima vez
-      return null;
+      this.detector = null; // se vuelve a intentar al elegir otra vez la foto
+      return 'No se pudo cargar la revisión de tu rostro. Revisa tu conexión; si usas un bloqueador de anuncios o la ' +
+        'protección estricta contra rastreo, desactívalos para este sitio. Luego vuelve a elegir tu foto.';
     }
 
     const rostros = detector.detect(foto).detections;

@@ -3386,11 +3386,12 @@ if (problema) {
 }
 const imagen = lienzo.toDataURL('image/jpeg', 0.7);
 ```
-Explicación: MediaPipe Face Detector es un modelo de aprendizaje automático (red neuronal BlazeFace) que corre dentro del navegador: recibe la imagen y devuelve los rostros que encuentra con su posición. La pantalla usa esa posición para pedir correcciones concretas (acercarse, centrarse, salir solo). Como se ejecuta en el equipo del heredero, la foto no se envía a ningún servicio externo para revisarla; solo se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). La librería se carga con `import()` dinámico para no hacer más pesada la página principal. Esta revisión es una ayuda para quien sube la foto y no reemplaza una verificación facial: el backend no puede comprobar el contenido de la imagen, y si el modelo no se logra descargar (por ejemplo, sin internet), la foto no se bloquea.
+Explicación: MediaPipe Face Detector es un modelo de aprendizaje automático (red neuronal BlazeFace) que corre dentro del navegador: recibe la imagen y devuelve los rostros que encuentra con su posición. La pantalla usa esa posición para pedir correcciones concretas (acercarse, centrarse, salir solo). Como se ejecuta en el equipo del heredero, la foto no se envía a ningún servicio externo para revisarla; solo se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). La librería se carga con `import()` dinámico para no hacer más pesada la página principal. Esta revisión es una ayuda para quien sube la foto y no reemplaza una verificación facial: el backend no puede comprobar el contenido de la imagen. Si el modelo no se logra descargar en 30 segundos (sin internet, un bloqueador de anuncios o la protección estricta contra rastreo de Firefox), la foto **no se acepta sin revisar**: la pantalla pide revisar la conexión o desactivar el bloqueador y volver a elegir la foto. Hasta el 02/12/2026 la foto pasaba sin revisión en ese caso, y así podía pasar la foto de un gato (observación de la exposición); el modelo funciona igual en Chrome, Firefox, Edge y Safari porque corre con WebAssembly.
 Evidencia:
 ![Foto rechazada porque se detectan dos rostros](docs/capturas/7-14_rostro_rechazado.png)
 ![Prueba en el sitio publicado (01/12/2026): como selfie se elige la foto de un gato](docs/capturas/7-14_rostro_gatito_elegido.png)
 ![El portal rechaza la foto del gato: "No se detecta ningún rostro", y el botón Confirmar participación sigue desactivado](docs/capturas/7-14_rostro_gatito_rechazado.png)
+![Prueba del 02/12/2026 con la descarga del modelo bloqueada (como un bloqueador de anuncios): la foto no se acepta y se pide volver a intentarlo](docs/capturas/7-14_rostro_modelo_no_carga.png)
 resultado: Fotos subidas por la pantalla del heredero y respuesta de la revisión (prueba real en el navegador)
 ```resultado
 animal (gato)        RECHAZADA: No se detecta ningún rostro. Toma una selfie donde se vea tu cara de frente.
@@ -3398,6 +3399,8 @@ rostro muy pequeño   RECHAZADA: No se detecta ningún rostro. Toma una selfie d
 rostro descentrado   RECHAZADA: Centra tu rostro en la foto.
 dos rostros          RECHAZADA: Se detecta más de un rostro. En la foto debes salir solo tú.
 retrato correcto     ACEPTADA (foto guardada)
+modelo bloqueado     RECHAZADA: No se pudo cargar la revisión de tu rostro... vuelve a elegir tu foto. (no se guardó la foto)
+reintento sin bloqueo (misma foto sin rostro)  RECHAZADA: No se detecta ningún rostro...
 ```
 Resultado esperado: Las fotos sin rostro, con varios rostros, muy pequeñas o descentradas se rechazan con un mensaje que dice qué corregir; un retrato de frente se acepta y se envía.
 Error frecuente: Una foto correcta aparece como "No se detecta ningún rostro".
@@ -4300,7 +4303,7 @@ Verificación: Con `SMTP_HOST` vacío, la consola del backend muestra el correo 
 
 ### 8.5 Modelo de visión por computador (MediaPipe)
 
-Para revisar la selfie del heredero se integró **MediaPipe Face Detector** (Google, 2026), un modelo de aprendizaje automático que corre dentro del navegador. Se instala con `npm install @mediapipe/tasks-vision` en el frontend y se carga solo al elegir una foto. La foto no se envía a ningún servicio externo: únicamente se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). Se probó con fotos de un animal, un rostro pequeño, uno descentrado, dos rostros y un retrato correcto (procedimiento 7.14.4). Si no hay internet, la revisión se omite y la foto no se bloquea.
+Para revisar la selfie del heredero se integró **MediaPipe Face Detector** (Google, 2026), un modelo de aprendizaje automático que corre dentro del navegador. Se instala con `npm install @mediapipe/tasks-vision` en el frontend y se carga solo al elegir una foto. La foto no se envía a ningún servicio externo: únicamente se descargan el modelo y los archivos de la librería (desde jsDelivr y Google Storage). Se probó con fotos de un animal, un rostro pequeño, uno descentrado, dos rostros y un retrato correcto (procedimiento 7.14.4). Si el modelo no se puede descargar (sin internet o con un bloqueador), la foto no se acepta sin revisar: se pide intentarlo de nuevo (procedimiento 7.14.4).
 
 :::paso 8.6 Datos del comercio, correos de la marca y redes sociales (mejora M13)
 Objetivo: Mostrar en el sitio los datos de contacto que pide Niubiz (correo, teléfono y dirección), el RUC y las redes de la marca, desde un solo lugar.
@@ -4546,6 +4549,8 @@ Tabla: Pruebas funcionales del backend
 | P-157 | Reanudar y, cancelada, llegar al fin del mes | Se deshace; luego CANCELADA sin gracia | Así fue | Aprobado |
 | P-158 | Cancelar durante la gracia | Pasa al Básico en el acto | Así fue | Aprobado |
 | P-159 | Pantalla Suscripción: por vencer, cancelar y reanudar | Fecha, botones y ventana con qué se conserva y qué se pierde | Así fue | Aprobado |
+| P-160 | Selfie con la descarga del modelo bloqueada | La foto no se acepta y se pide volver a intentarlo | Mensaje de reintento; no se guardó la foto | Aprobado |
+| P-161 | Reintento con la descarga habilitada (foto sin rostro) | El modelo carga y rechaza la foto | No se detecta ningún rostro | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 
