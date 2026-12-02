@@ -119,7 +119,17 @@ El 30/11/2026 se depuraron otra vez (respaldo en `ia/respaldos/respaldo_2026-11-
 3. **M6 · Idiomas** (inglés): traducir todas las pantallas.
 4. Sugerir el dominio correcto si el correo del heredero está mal escrito; herramienta del administrador para corregir correos; línea de recordatorio en los correos.
 5. Pruebas automáticas con `npm test` (hoy se corren con los scripts de `ia/scripts-pruebas/` y con `curl`).
-6. El paquete inicial de Angular pasa el presupuesto de 500 kB (advertencia de `ng build`, no es un error).
+6. **Objeciones sin propietario:** si el titular falleció, nadie puede resolver la objeción de un heredero y el proceso queda trabado (solo existe la ruta del propietario). Propuesta: pestaña **Objeciones** en Administración para resolverla con una nota o cancelar el proceso, con auditoría y aviso al heredero; a futuro, que la decida el validador externo cuando exista.
+7. **Evidencia de la notificación en el celular** para el manual (7.21.2): ya está la de la computadora (`docs/capturas/m9_notificacion_pc.png`).
+8. **Membresías (planes de pago):** las pantallas y los Términos dicen que el precio es **mensual**, pero hoy el pago es **único** y la suscripción queda ACTIVA sin vencimiento (`fecha_fin` vacía; no hay renovación, aviso ni baja automática). Para dejar de pagar, el único camino es **Cambiar a este plan → Básico**, que baja al instante, sin explicar qué se conserva. Falta definir e implementar:
+   - **Vencimiento:** al pagar, el plan vence en 1 mes; aviso por correo y notificación 3 días antes y el día del vencimiento; para renovar, se vuelve a pagar (el cobro automático recurrente requiere que Niubiz guarde la tarjeta, es decir, afiliar el comercio).
+   - **Si no paga:** plazo de gracia (por ejemplo, 7 días) y luego vuelve al plan Básico. **No se corta el acceso** a la cuenta (es su legado): solo se limita lo que pasa el límite del plan (no puede agregar más herederos).
+   - **Herederos:** los ya designados **se conservan**, no se borran ni se desactivan. Decidir si, al liberar, reciben todos o solo los que entran en el límite del plan (propuesta: todos, para no perjudicar al titular).
+   - **No paga y no entra:** la falta de pago **no detiene** el monitoreo ni la liberación; el proceso sigue igual con el plan Básico.
+   - **Cancelar la membresía:** botón **Cancelar membresía** en Suscripción, con una confirmación que explique qué conserva y qué pierde; el plan sigue hasta el fin del periodo pagado y después pasa a Básico; correo de confirmación y auditoría `CANCELAR_MEMBRESIA`.
+   - **Validación en el backend:** toda acción que dependa del plan (agregar herederos) debe consultar la suscripción **vigente** (ACTIVA y `fecha_fin` posterior a hoy), no solo la última pagada.
+   - **Textos:** actualizar la sección 3 de los Términos (renovación, cancelación, qué pasa si no paga) y el manual de usuario.
+9. El paquete inicial de Angular pasa el presupuesto de 500 kB (advertencia de `ng build`, no es un error).
 
 **Fuera del alcance del proyecto académico:** comparar la selfie con la foto del DNI y prueba de vida (proveedor externo de biometría); cobro real con Niubiz (afiliar el comercio y certificar); comprobantes válidos ante la SUNAT (operador OSE); logo oficial de Visa; revisión de los textos por un abogado; inscripción del banco de datos personales; dominio propio.
 

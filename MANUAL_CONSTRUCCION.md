@@ -2406,6 +2406,7 @@ CREATE src/app/services/proceso.service.ts (90 bytes)
 CREATE src/app/models/proceso.model.ts (31 bytes)
 ```
 ![Lista de procesos de liberación](docs/capturas/19-procesos.png)
+![Prueba en el sitio publicado (01/12/2026): el propietario ve en el detalle del proceso la confirmación OBJETADA y la objeción ABIERTA con su motivo, y puede marcarla como resuelta](docs/capturas/20-proceso-objecion.png)
 Resultado esperado: La pantalla lista los procesos con su estado y permite ver el detalle y cancelar.
 Verificación: Al cancelar un proceso aparece con estado `CANCELADO` y la acción queda en el historial.
 :::
@@ -3150,6 +3151,7 @@ CREATE src/app/services/documento.service.ts (92 bytes)
 CREATE src/app/models/documento.model.ts (33 bytes)
 ```
 ![Portal del heredero con su checklist y avance](docs/capturas/22-portal-checklist.png)
+![Prueba en el sitio publicado (01/12/2026): la heredera marcó los 2 documentos obligatorios (100 %) y avisó al titular que los tiene listos; puede volver a avisar si cambia algo](docs/capturas/22-portal-checklist-listo.png)
 ![Ventana Documentos del heredero, vista del propietario](docs/capturas/23-documentos-propietario.png)
 Resultado esperado: La pantalla muestra los documentos del heredero con una barra de avance.
 Verificación: Marcar un documento en el portal actualiza el avance que ve el propietario.
@@ -3214,6 +3216,7 @@ CREATE src/app/components/solicitud/solicitud.html (25 bytes)
 ```
 ![Solicitud de liberación con las tres verificaciones](docs/capturas/29-solicitud-liberacion.png)
 ![Detalle de un proceso, vista del propietario](docs/capturas/20-proceso-detalle.png)
+![Prueba en el sitio publicado (01/12/2026): con los tres pasos completados, la heredera presenta una objeción; queda ABIERTA y la auditoría registra PRESENTAR_OBJECION](docs/capturas/7-14_objecion_heredero.png)
 Resultado esperado: El heredero completa los tres pasos y puede confirmar; el proceso avanza de `EN_CONFIRMACION` a `EN_ESPERA` cuando se alcanzan las confirmaciones mínimas.
 Error frecuente: Se intenta confirmar sin completar la selfie.
 Solución: El backend responde 409 "Completa las tres verificaciones primero". Completar los tres pasos.
@@ -3896,6 +3899,7 @@ Explicación: El navegador crea una suscripción con la clave pública VAPID y e
 Evidencia:
 ![Recuadro de Administración para simular la inactividad en la demostración](docs/capturas/m9_demo_simular.png)
 ![Dashboard con la tarjeta Notificaciones y app](docs/capturas/30-dashboard.png)
+![Prueba en el sitio publicado (01/12/2026): al pulsar Enviar prueba en el portal del heredero ("Notificación de prueba enviada a 1 dispositivo(s)"), llega la notificación de Chrome a la computadora](docs/capturas/m9_notificacion_pc.png)
 resultado: Pruebas del 29/11/2026 (propietario y heredero de prueba borrados al terminar)
 ```resultado
 GET  /api/notificaciones/clave                         200 (clave pública de 87 caracteres)
