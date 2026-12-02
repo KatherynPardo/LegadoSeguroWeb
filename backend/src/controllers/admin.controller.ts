@@ -2,7 +2,8 @@
 
 import { Request, Response } from 'express';
 import {
-  adelantarAlerta, adelantarEspera, cambiarEstado, listarAlertas, listarAuditoria, listarProcesosEnEspera, listarUsuarios
+  adelantarAlerta, adelantarEspera, cambiarEstado, listarAlertas, listarAuditoria, listarObjeciones, listarProcesosEnEspera, listarUsuarios,
+  resolverObjecionAdmin
 } from '../services/admin.service';
 import { ejecutarMonitoreo } from '../services/monitoreo.service';
 import { pool } from '../config/database';
@@ -129,6 +130,47 @@ export async function adelantarFinEspera(req: Request, res: Response) {
   } catch (error) {
     console.error('Error al adelantar la espera:', error);
     res.status(500).json({ mensaje: 'Error al adelantar la espera' });
+  }
+}
+
+// GET /api/admin/objeciones: todas las objeciones, primero las abiertas
+export async function obtenerObjeciones(_req: Request, res: Response) {
+  try {
+    res.json(await listarObjeciones());
+  } catch (error) {
+    console.error('Error al listar las objeciones:', error);
+    res.status(500).json({ mensaje: 'Error al listar las objeciones' });
+  }
+}
+
+// POST /api/admin/objeciones/:id/resolver  { decision: 'DESESTIMAR' | 'CANCELAR_PROCESO', nota }
+export async function resolverObjecion(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  const decision = req.body?.decision;
+  const nota = typeof req.body?.nota === 'string' ? req.body.nota.trim() : '';
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ mensaje: 'Objeción no válida' });
+    return;
+  }
+  if (decision !== 'DESESTIMAR' && decision !== 'CANCELAR_PROCESO') {
+    res.status(400).json({ mensaje: 'Elige desestimar la objeción o cancelar el proceso' });
+    return;
+  }
+  if (nota.length < 10 || nota.length > 250) {
+    res.status(400).json({ mensaje: 'Escribe el motivo de la decisión (entre 10 y 250 caracteres): se le envía al heredero' });
+    return;
+  }
+
+  try {
+    const mensaje = await resolverObjecionAdmin(id, decision, nota, res.locals.usuarioId, obtenerIp(req));
+    if (!mensaje) {
+      res.status(409).json({ mensaje: 'La objeción ya fue resuelta o su proceso ya terminó' });
+      return;
+    }
+    res.json({ mensaje });
+  } catch (error) {
+    console.error('Error al resolver la objeción:', error);
+    res.status(500).json({ mensaje: 'Error al resolver la objeción' });
   }
 }
 

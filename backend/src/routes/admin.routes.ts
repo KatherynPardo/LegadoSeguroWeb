@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import {
   actualizarEstado, obtenerAuditoria, obtenerUsuarios, obtenerAlertas, ejecutarMonitoreoAhora, adelantarVencimiento,
-  obtenerProcesosEnEspera, adelantarFinEspera
+  obtenerProcesosEnEspera, adelantarFinEspera, obtenerObjeciones, resolverObjecion
 } from '../controllers/admin.controller';
 import { obtenerCatalogo, registrarRequisito, modificarRequisito } from '../controllers/documento.controller';
 import { descargarComprobanteAdmin, enviarRespuesta, marcarEnProceso, obtenerPagos, obtenerReclamos } from '../controllers/bandeja.controller';
@@ -20,6 +20,8 @@ router.post('/usuarios/:id/simular-inactividad', simular); // demostración: env
 router.post('/alertas/:id/adelantar', adelantarVencimiento); // POST /api/admin/alertas/:id/adelantar (solo pruebas)
 router.get('/procesos-espera', obtenerProcesosEnEspera);     // GET /api/admin/procesos-espera
 router.post('/procesos/:id/adelantar-espera', adelantarFinEspera); // POST /api/admin/procesos/:id/adelantar-espera (solo pruebas)
+router.get('/objeciones', obtenerObjeciones);                 // GET /api/admin/objeciones
+router.post('/objeciones/:id/resolver', resolverObjecion);   // desestimar o cancelar el proceso, con nota
 router.get('/requisitos', obtenerCatalogo);      // GET /api/admin/requisitos
 router.post('/requisitos', registrarRequisito);  // POST /api/admin/requisitos
 router.put('/requisitos/:id', modificarRequisito); // PUT /api/admin/requisitos/:id

@@ -77,6 +77,7 @@ Tabla: Requerimientos funcionales
 | RF-14 | Un validador externo elegido por el titular aprueba o rechaza, desde su propio portal, la entrega de los activos financieros. |
 | RF-15 | El propietario deja mensajes póstumos (carta o audio) y secretos cifrados con llave compartida entre sus herederos; se entregan al liberarse el legado. |
 | RF-16 | El sistema se instala como aplicación (PWA) y envía notificaciones push de las alertas y avisos al propietario y al heredero que las activen. |
+| RF-17 | Si el titular falleció o no responde, el administrador resuelve las objeciones de los herederos: la desestima (el proceso continúa) o cancela el proceso, con un motivo que se avisa a los herederos y queda en la auditoría. |
 
 ### 1.7 Requerimientos no funcionales
 
@@ -2637,7 +2638,7 @@ Verificación: Con el token de un propietario, `GET /api/admin/usuarios` respond
 
 :::paso 7.7.3 Bandejas de pagos y del libro de reclamaciones
 Objetivo: Que el administrador vea todos los pagos con su comprobante y atienda las hojas del libro de reclamaciones dentro del plazo legal.
-Acción: Crear `services/bandeja.service.ts` y `controllers/bandeja.controller.ts` en el backend y registrar sus rutas en `admin.routes.ts`. En el frontend, organizar `pages/admin` en pestañas (Usuarios, Planes, Pagos, Reclamos, Monitoreo, Documentos y Auditoría) y agregar las pestañas **Pagos** y **Reclamos** con la ventana para responder una hoja.
+Acción: Crear `services/bandeja.service.ts` y `controllers/bandeja.controller.ts` en el backend y registrar sus rutas en `admin.routes.ts`. En el frontend, organizar `pages/admin` en pestañas (Usuarios, Planes, Pagos, Reclamos, Monitoreo, Documentos y Auditoría; luego se sumaron Fallecimientos y Objeciones, módulos 7.18 y 7.22) y agregar las pestañas **Pagos** y **Reclamos** con la ventana para responder una hoja.
 Comando:
 ```
 // backend/src/routes/admin.routes.ts
@@ -3205,7 +3206,7 @@ await pool.query('UPDATE verificacion_beneficiario SET selfie_cifrada = $3, fech
 // Confirmar exige haber pasado las tres verificaciones
 if (!v.rows[0]?.dni_validado || !v.rows[0]?.selfie) throw new ReglaLiberacion('Completa las tres verificaciones primero', 409);
 ```
-Explicación: El paso 1 (código de acceso) ya se cumplió al entrar. El paso 2 compara el DNI escrito con el registrado por el propietario; al validarlo, el heredero queda **validado** (`correo_verificado = true`). El paso 3 guarda una foto cifrada, solo si el heredero marcó antes el consentimiento (procedimiento 7.14.3) y la pantalla comprobó que es un rostro bien encuadrado (procedimiento 7.14.4). Al confirmar, el sistema reevalúa el proceso: cuando confirman las personas que pide la regla, empieza la espera final. Una objeción deja sin efecto la confirmación del heredero y obliga al propietario a resolverla.
+Explicación: El paso 1 (código de acceso) ya se cumplió al entrar. El paso 2 compara el DNI escrito con el registrado por el propietario; al validarlo, el heredero queda **validado** (`correo_verificado = true`). El paso 3 guarda una foto cifrada, solo si el heredero marcó antes el consentimiento (procedimiento 7.14.3) y la pantalla comprobó que es un rostro bien encuadrado (procedimiento 7.14.4). Al confirmar, el sistema reevalúa el proceso: cuando confirman las personas que pide la regla, empieza la espera final. Una objeción deja sin efecto la confirmación del heredero y obliga al propietario a resolverla; si el titular falleció o no responde, la resuelve el administrador (módulo 7.22).
 Evidencia:
 resultado: Piezas creadas con Angular CLI en el procedimiento 7.14.2 (carpeta limpia de verificación)
 ```resultado
@@ -3917,6 +3918,59 @@ Solución: Se está usando `ng serve`, donde no corre el service worker; probar 
 Verificación: `SELECT COUNT(*) FROM suscripcion_push` aumenta al activar y disminuye al desactivar; la auditoría registra `SIMULAR_INACTIVIDAD`.
 :::
 
+### 7.22 Módulo: Objeciones resueltas por el administrador
+
+**Objetivo del módulo:** que una objeción no deje bloqueado el legado para siempre. Hasta el 01/12/2026 solo el propietario podía resolver una objeción, pero si el titular falleció no hay quien lo haga, y una objeción abierta impide liberar el legado. **Requerimiento que atiende:** RF-17. **Archivos modificados:** `services/admin.service.ts`, `controllers/admin.controller.ts` y `routes/admin.routes.ts` en el backend; `pages/admin`, `services/admin.service.ts` y `models/auth.model.ts` en el frontend. **Prueba:** `docs/herramientas/prueba-objeciones-admin.ts`. No necesita migración: la nota de la decisión se guarda en la auditoría.
+
+:::paso 7.22.1 Listar las objeciones y decidir como administrador
+Objetivo: Que el administrador vea todas las objeciones (primero las abiertas) y, cuando el titular no puede, decida con un motivo.
+Acción:
+1. En `admin.service.ts`, crear `listarObjeciones()`: une la objeción con su proceso, el titular y el heredero que la presentó, e indica el último ingreso del titular, si tiene un reporte de fallecimiento aprobado y la nota de la resolución (tomada de la auditoría).
+2. Crear `resolverObjecionAdmin(idObjecion, decision, nota, idAdmin, ip)` con dos decisiones, dentro de una transacción que bloquea la fila (`FOR UPDATE`) para que dos administradores no decidan a la vez:
+   - **DESESTIMAR**: la objeción queda `RESUELTA` y el proceso sigue; el heredero puede volver a confirmar desde su portal. Se avisa al heredero que objetó.
+   - **CANCELAR_PROCESO**: se le da la razón al heredero: el proceso queda `CANCELADO` y se cierran todas sus objeciones abiertas. Se avisa a todos los herederos del proceso.
+3. Registrar las rutas `GET /api/admin/objeciones` y `POST /api/admin/objeciones/:id/resolver` (solo administrador). El controlador exige la decisión y un motivo de 10 a 250 caracteres; si la objeción ya se resolvió o su proceso terminó, responde 409.
+4. En el frontend, agregar la pestaña **Objeciones** en Administración, con un contador de las abiertas, y una ventana con los datos del caso, el motivo de la decisión y los dos botones. Cancelar el proceso pide confirmar con una segunda pulsación porque no se puede deshacer.
+Comando:
+```
+// backend/src/routes/admin.routes.ts (fragmento)
+router.get('/objeciones', obtenerObjeciones);                 // GET /api/admin/objeciones
+router.post('/objeciones/:id/resolver', resolverObjecion);   // desestimar o cancelar el proceso, con nota
+
+// Prueba (carpeta backend; SMTP_HOST vacío para que los correos solo se muestren en la consola)
+SMTP_HOST= npx tsx ../docs/herramientas/prueba-objeciones-admin.ts
+```
+Explicación: El administrador no reemplaza al titular: si el titular sigue activo, lo correcto es que él resuelva la objeción, y la ventana lo recuerda mostrando su último ingreso. La decisión queda en la auditoría con quién la tomó, el motivo y la IP (`RESOLVER_OBJECION_ADMIN` y, si cancela, `CANCELAR_PROCESO_ADMIN`), y los avisos se envían por correo y notificación después de guardar: si un correo falla, la decisión no se pierde. A futuro, esta revisión puede pasar a un validador externo (módulo 7.19).
+Evidencia:
+![Pestaña Objeciones en Administración: la objeción abierta (con su contador) y otra ya resuelta por el titular](docs/capturas/7-22_objeciones_admin.png)
+![Ventana para decidir: datos del caso, motivo de la decisión y la confirmación antes de cancelar el proceso](docs/capturas/7-22_objecion_admin_decidir.png)
+resultado: Prueba del 01/12/2026 (titular y herederos de prueba borrados al terminar)
+```resultado
+--- 1. Proceso con la objeción abierta y la espera ya vencida ---
+OK    Con la objeción abierta, el monitoreo NO libera el legado
+OK    El administrador la ve en su lista, primero las abiertas | autor=Ana Prueba | estado=ABIERTA
+--- 2. El administrador la desestima ---
+OK    Responde que el proceso continúa
+OK    La objeción queda RESUELTA con fecha
+OK    Queda en la auditoría con el admin, la nota y la IP
+OK    Se avisa a la heredera que objetó | LegadoSeguro: se revisó tu objeción
+OK    No se puede resolver dos veces
+OK    Sin objeciones abiertas, el monitoreo ya lo libera en su próxima pasada
+--- 3. El administrador le da la razón a la heredera y cancela ---
+OK    Responde que el proceso quedó cancelado
+OK    El proceso queda CANCELADO y cerrado
+OK    La cancelación queda en la auditoría
+OK    Se avisa a los dos herederos del proceso
+OK    Con el proceso terminado ya no se puede decidir
+Limpieza: no quedó nada de la prueba
+RESULTADO: todo bien
+```
+Resultado esperado: La objeción abierta aparece en **Administración → Objeciones**; al desestimarla el legado se libera en el siguiente monitoreo, y al cancelar el proceso ya no se libera. En ambos casos los herederos reciben el motivo.
+Error frecuente: Los botones de decisión están desactivados.
+Solución: Falta escribir el motivo de la decisión (al menos 10 caracteres). Si la ventana solo muestra **Ver**, la objeción ya está resuelta o su proceso terminó.
+Verificación: `SELECT estado, fecha_resolucion FROM objecion WHERE id_objecion = <id>` muestra `RESUELTA`; la auditoría registra `RESOLVER_OBJECION_ADMIN`.
+:::
+
 ## 8. Integraciones externas
 
 Las integraciones son servicios de terceros que el sistema usa a través del backend. Las claves y tokens de cada uno viven solo en el archivo `.env`.
@@ -4343,6 +4397,14 @@ Tabla: Pruebas funcionales del backend
 | P-139 | Rotar la clave en simulación y con la clave actual equivocada | Ninguno de los dos cambia la base | Sin cambios; transacción revertida | Aprobado |
 | P-140 | Rotar la clave con --aplicar | Se leen con la clave nueva, la vieja ya no sirve, queda ROTAR_CLAVE_CIFRADO | Así fue | Aprobado |
 | P-141 | Cambiar JWT_SECRET | Un token emitido antes se rechaza | invalid signature | Aprobado |
+| P-142 | Proceso con una objeción abierta y la espera vencida | El monitoreo no lo libera | No se liberó | Aprobado |
+| P-143 | El administrador lista las objeciones | Aparece la abierta, primero que las resueltas | Así fue | Aprobado |
+| P-144 | El administrador desestima la objeción con un motivo | Objeción RESUELTA, auditoría con admin, nota e IP, aviso al heredero | Así fue | Aprobado |
+| P-145 | Resolver otra vez la misma objeción | No se permite (409) | Rechazado | Aprobado |
+| P-146 | Monitoreo después de desestimar | El proceso queda listo para liberarse | Listo | Aprobado |
+| P-147 | El administrador cancela el proceso por la objeción | Proceso CANCELADO, objeciones cerradas, auditoría y aviso a los dos herederos | Así fue | Aprobado |
+| P-148 | Decidir sobre una objeción de un proceso ya terminado | No se permite (409) | Rechazado | Aprobado |
+| P-149 | Pestaña Objeciones: cancelar el proceso | Pide una segunda pulsación antes de cancelar | Así fue | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 

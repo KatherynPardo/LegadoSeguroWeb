@@ -10,7 +10,7 @@ import { TipoActivo } from '../../models/activo.model';
 import { DatosRequisito, Requisito } from '../../models/documento.model';
 import { Modal } from '../../components/modal/modal';
 import { AuthService } from '../../services/auth.service';
-import { AlertaInactividad, BandejaPagos, ProcesoEnEspera, ReclamoAdmin, RegistroAuditoria, ReporteFallecimiento, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ObjecionAdmin, ProcesoEnEspera, ReclamoAdmin, RegistroAuditoria, ReporteFallecimiento, ResumenMonitoreo, UsuarioAdmin } from '../../models/auth.model';
 
 @Component({
   selector: 'app-admin',
@@ -45,7 +45,7 @@ export class Admin implements OnInit {
   errorRequisito = signal('');
 
   // Pestañas de la pantalla
-  pestanas = ['Usuarios', 'Planes', 'Pagos', 'Reclamos', 'Fallecimientos', 'Monitoreo', 'Documentos', 'Auditoría'] as const;
+  pestanas = ['Usuarios', 'Planes', 'Pagos', 'Reclamos', 'Fallecimientos', 'Objeciones', 'Monitoreo', 'Documentos', 'Auditoría'] as const;
 
   // Reportes de fallecimiento enviados por los herederos
   reportes = signal<ReporteFallecimiento[]>([]);
@@ -55,6 +55,15 @@ export class Admin implements OnInit {
   mensajeReporte = signal('');
   reportesPendientes = computed(() => this.reportes().filter(r => r.estado === 'PENDIENTE').length);
   pestana = signal<(typeof this.pestanas)[number]>('Usuarios');
+
+  // Objeciones de los herederos: el admin las resuelve si el titular falleció o no responde
+  objeciones = signal<ObjecionAdmin[]>([]);
+  objecionAbierta = signal<ObjecionAdmin | null>(null);
+  notaObjecion = '';
+  errorObjecion = signal('');
+  mensajeObjecion = signal('');
+  confirmandoCancelar = signal(false);
+  objecionesAbiertas = computed(() => this.objeciones().filter(o => o.estado === 'ABIERTA' && !o.procesoCerrado).length);
 
   // Pagos de todos los usuarios
   bandejaPagos = signal<BandejaPagos | null>(null);
@@ -90,6 +99,7 @@ export class Admin implements OnInit {
     this.cargarPagos();
     this.cargarReclamos();
     this.cargarReportes();
+    this.cargarObjeciones();
     this.cargarAlertas();
     this.activoService.getTipos().subscribe(data => this.tiposActivo.set(data));
   }
@@ -353,6 +363,47 @@ export class Admin implements OnInit {
     });
   }
 
+  // ---- Objeciones ----
+  cargarObjeciones(): void {
+    this.adminService.getObjeciones().subscribe(lista => this.objeciones.set(lista));
+  }
+
+  // Se puede decidir mientras la objeción siga abierta y su proceso no haya terminado
+  pendienteDecision(o: ObjecionAdmin): boolean {
+    return o.estado === 'ABIERTA' && !o.procesoCerrado;
+  }
+
+  abrirObjecion(o: ObjecionAdmin): void {
+    this.objecionAbierta.set(o);
+    this.notaObjecion = '';
+    this.confirmandoCancelar.set(false);
+    this.errorObjecion.set('');
+    this.mensajeObjecion.set('');
+  }
+
+  decidirObjecion(o: ObjecionAdmin, decision: 'DESESTIMAR' | 'CANCELAR_PROCESO'): void {
+    // Cancelar no tiene vuelta atrás: primero se pide confirmar dentro de la misma ventana
+    if (decision === 'CANCELAR_PROCESO' && !this.confirmandoCancelar()) {
+      this.confirmandoCancelar.set(true);
+      return;
+    }
+    this.confirmandoCancelar.set(false);
+    this.errorObjecion.set('');
+    this.adminService.resolverObjecion(o.id, decision, this.notaObjecion.trim()).subscribe({
+      next: r => {
+        this.mensajeObjecion.set(r.mensaje);
+        this.objecionAbierta.set({ ...o, estado: 'RESUELTA', procesoCerrado: decision === 'CANCELAR_PROCESO', resolucion: this.notaObjecion.trim() });
+        this.cargarObjeciones();
+        this.cargarAlertas(); // la espera final pudo cambiar
+        this.cargar();        // la auditoría registra la decisión
+      },
+      error: err => {
+        this.errorObjecion.set(err.error?.mensaje ?? 'No se pudo resolver la objeción');
+        this.cargarObjeciones();
+      }
+    });
+  }
+
   // ---- Reportes de fallecimiento ----
   cargarReportes(): void {
     this.adminService.getFallecimientos().subscribe(lista => this.reportes.set(lista));
@@ -373,6 +424,7 @@ export class Admin implements OnInit {
   private trasRevisar(mensaje: string): void {
     this.mensajeReporte.set(mensaje);
     this.cargarReportes();
+    this.cargarObjeciones();
     this.cargar();
     const actual = this.reporteAbierto();
     if (actual) this.reporteAbierto.set({ ...actual, estado: mensaje.startsWith('Reporte aprobado') ? 'APROBADO' : 'RECHAZADO' });

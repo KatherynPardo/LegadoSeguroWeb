@@ -163,3 +163,12 @@
 .demo { margin-top: 20px; border-style: dashed; }
 .fila-demo { display: flex; flex-wrap: wrap; gap: 10px; }
 .fila-demo select { flex: 1 1 280px; max-width: 520px; }
+
+/* Motivo de la objeción en la tabla: se corta a 3 líneas (el texto completo está en "Ver") */
+.texto-motivo {
+  max-width: 320px;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}

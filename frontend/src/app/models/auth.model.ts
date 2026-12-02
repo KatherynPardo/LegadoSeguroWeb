@@ -143,3 +143,22 @@ export interface ReporteFallecimiento {
     tieneRegla: boolean;
     idProceso: number | null;
 }
+
+export interface ObjecionAdmin {
+    id: number;
+    idProceso: number;
+    estadoProceso: string;
+    procesoCerrado: boolean;
+    autor: string;
+    correoAutor: string | null;
+    parentesco: string | null;
+    titular: string;
+    correoTitular: string;
+    motivo: string;
+    estado: string;
+    fecha: string;
+    fechaResolucion: string | null;
+    ultimoAcceso: string | null;
+    fallecimientoAprobado: boolean;
+    resolucion: string | null;
+}

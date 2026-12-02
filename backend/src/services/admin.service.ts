@@ -1,6 +1,7 @@
 // Servicio de administración: consulta de usuarios y de la auditoría de la plataforma.
 
 import { pool } from '../config/database';
+import { notificar } from './notificacion.service';
 
 export async function listarUsuarios() {
   const resultado = await pool.query(
@@ -118,4 +119,118 @@ export async function adelantarEspera(idProceso: number, idAdmin: number, ip: st
     [idAdmin, idProceso, ip]
   );
   return true;
+}
+
+// ---------------------------------------------------------------
+// Objeciones: el administrador las resuelve cuando el titular no puede hacerlo
+// (falleció o no responde). Sin esto, una objeción abierta bloquearía la liberación para siempre.
+// ---------------------------------------------------------------
+
+export async function listarObjeciones() {
+  const r = await pool.query(
+    `SELECT o.id_objecion AS id, o.id_proceso AS "idProceso", p.estado AS "estadoProceso", p.fecha_fin IS NOT NULL AS "procesoCerrado",
+            COALESCE(b.nombres || ' ' || b.apellidos, 'El propietario') AS autor, b.correo AS "correoAutor", b.parentesco,
+            u.nombres || ' ' || u.apellidos AS titular, u.correo AS "correoTitular",
+            o.motivo, o.estado, o.fecha, o.fecha_resolucion AS "fechaResolucion",
+            (SELECT MAX(a.fecha_actividad) FROM actividad_usuario a WHERE a.id_usuario = u.id_usuario) AS "ultimoAcceso",
+            EXISTS (SELECT 1 FROM reporte_fallecimiento rf JOIN beneficiario bf ON bf.id_beneficiario = rf.id_beneficiario_reportante
+                    WHERE bf.id_usuario_propietario = u.id_usuario AND rf.estado = 'APROBADO') AS "fallecimientoAprobado",
+            (SELECT x.descripcion FROM auditoria x WHERE x.entidad = 'objecion' AND x.id_entidad = o.id_objecion
+               AND x.accion IN ('RESOLVER_OBJECION', 'RESOLVER_OBJECION_ADMIN') ORDER BY x.id_auditoria DESC LIMIT 1) AS resolucion
+     FROM objecion o
+     JOIN proceso_liberacion p ON p.id_proceso = o.id_proceso
+     JOIN usuario u ON u.id_usuario = p.id_usuario_propietario
+     LEFT JOIN beneficiario b ON b.id_beneficiario = o.id_beneficiario
+     ORDER BY (o.estado <> 'ABIERTA'), o.fecha DESC`
+  );
+  return r.rows;
+}
+
+export type DecisionObjecion = 'DESESTIMAR' | 'CANCELAR_PROCESO';
+
+// DESESTIMAR: la objeción queda resuelta y el proceso sigue (el heredero puede volver a confirmar).
+// CANCELAR_PROCESO: se le da la razón al heredero: el proceso se cancela y se cierran sus objeciones abiertas.
+// Devuelve null si la objeción no existe, ya está resuelta o su proceso ya terminó.
+export async function resolverObjecionAdmin(
+  idObjecion: number, decision: DecisionObjecion, nota: string, idAdmin: number, ip: string | null
+): Promise<string | null> {
+  const cliente = await pool.connect();
+  let datos: any;
+  let avisar: { id_beneficiario: number; nombres: string; correo: string }[] = [];
+  try {
+    await cliente.query('BEGIN');
+    const r = await cliente.query(
+      `SELECT o.id_objecion, o.id_proceso, o.id_beneficiario, u.nombres || ' ' || u.apellidos AS titular
+       FROM objecion o
+       JOIN proceso_liberacion p ON p.id_proceso = o.id_proceso
+       JOIN usuario u ON u.id_usuario = p.id_usuario_propietario
+       WHERE o.id_objecion = $1 AND o.estado = 'ABIERTA' AND p.fecha_fin IS NULL
+       FOR UPDATE OF o, p`,
+      [idObjecion]
+    );
+    datos = r.rows[0];
+    if (!datos) {
+      await cliente.query('ROLLBACK');
+      return null;
+    }
+
+    if (decision === 'DESESTIMAR') {
+      await cliente.query("UPDATE objecion SET estado = 'RESUELTA', fecha_resolucion = NOW() WHERE id_objecion = $1", [idObjecion]);
+      await cliente.query(
+        `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion, ip_origen)
+         VALUES ($1, 'RESOLVER_OBJECION_ADMIN', 'objecion', $2, $3, $4)`,
+        [idAdmin, idObjecion, `Desestimada por el administrador: ${nota}`.slice(0, 300), ip]
+      );
+      if (datos.id_beneficiario) {
+        const b = await cliente.query('SELECT id_beneficiario, nombres, correo FROM beneficiario WHERE id_beneficiario = $1', [datos.id_beneficiario]);
+        avisar = b.rows;
+      }
+    } else {
+      // Todas las objeciones abiertas del proceso quedan resueltas con la misma nota
+      const cerradas = await cliente.query(
+        "UPDATE objecion SET estado = 'RESUELTA', fecha_resolucion = NOW() WHERE id_proceso = $1 AND estado = 'ABIERTA' RETURNING id_objecion",
+        [datos.id_proceso]
+      );
+      for (const c of cerradas.rows) {
+        await cliente.query(
+          `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion, ip_origen)
+           VALUES ($1, 'RESOLVER_OBJECION_ADMIN', 'objecion', $2, $3, $4)`,
+          [idAdmin, c.id_objecion, `Aceptada: el administrador canceló el proceso. ${nota}`.slice(0, 300), ip]
+        );
+      }
+      await cliente.query("UPDATE proceso_liberacion SET estado = 'CANCELADO', fecha_fin = NOW() WHERE id_proceso = $1", [datos.id_proceso]);
+      await cliente.query(
+        `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion, ip_origen)
+         VALUES ($1, 'CANCELAR_PROCESO_ADMIN', 'proceso_liberacion', $2, $3, $4)`,
+        [idAdmin, datos.id_proceso, `El administrador canceló el proceso por una objeción. ${nota}`.slice(0, 300), ip]
+      );
+      // Se avisa a todos los herederos del proceso
+      const b = await cliente.query(
+        `SELECT DISTINCT b.id_beneficiario, b.nombres, b.correo FROM confirmacion_beneficiario c
+         JOIN beneficiario b ON b.id_beneficiario = c.id_beneficiario WHERE c.id_proceso = $1`,
+        [datos.id_proceso]
+      );
+      avisar = b.rows;
+    }
+    await cliente.query('COMMIT');
+  } catch (error) {
+    await cliente.query('ROLLBACK');
+    throw error;
+  } finally {
+    cliente.release();
+  }
+
+  // Los avisos van fuera de la transacción: si el correo falla, la decisión ya quedó guardada
+  const cancelado = decision === 'CANCELAR_PROCESO';
+  for (const h of avisar) {
+    await notificar(
+      { idBeneficiario: h.id_beneficiario, correo: h.correo },
+      datos.id_proceso,
+      cancelado ? 'LegadoSeguro: el proceso de liberación fue cancelado' : 'LegadoSeguro: se revisó tu objeción',
+      cancelado
+        ? `Hola ${h.nombres}, el administrador revisó la objeción presentada en el proceso de liberación del legado de ${datos.titular} y lo canceló.\n\nMotivo: ${nota}`
+        : `Hola ${h.nombres}, el administrador revisó tu objeción en el proceso de liberación del legado de ${datos.titular} y la desestimó, así que el proceso continúa. Si estás de acuerdo, puedes volver a confirmar tu participación desde el portal.\n\nMotivo: ${nota}`
+    );
+  }
+  return cancelado ? 'Objeción aceptada: el proceso quedó cancelado y se avisó a los herederos' : 'Objeción desestimada: el proceso continúa y se avisó al heredero';
 }

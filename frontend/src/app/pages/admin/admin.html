@@ -13,6 +13,7 @@
     <button type="button" role="tab" [attr.aria-selected]="pestana() === t" [class.activa]="pestana() === t" (click)="pestana.set(t)">
       {{ t }}@if (t === 'Reclamos' && pendientes() > 0) { <span class="contador">{{ pendientes() }}</span> }
       @if (t === 'Fallecimientos' && reportesPendientes() > 0) { <span class="contador">{{ reportesPendientes() }}</span> }
+      @if (t === 'Objeciones' && objecionesAbiertas() > 0) { <span class="contador">{{ objecionesAbiertas() }}</span> }
     </button>
     }
   </nav>
@@ -174,6 +175,35 @@
         </tr>
         } @empty {
         <tr><td colspan="7" class="vacio">No hay reportes de fallecimiento.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  }
+
+  @if (pestana() === 'Objeciones') {
+  <h2 class="subtitulo">Objeciones de los herederos</h2>
+  <div class="tarjeta">
+    <p class="nota-tipos">Un heredero presenta una objeción cuando cree que el legado no debe liberarse. Mientras siga abierta, el proceso <strong>no se libera</strong>. Normalmente la resuelve el titular; si falleció o no responde, la resuelve el administrador: <strong>desestimarla</strong> (el proceso continúa) o <strong>cancelar el proceso</strong> (se le da la razón al heredero). La decisión lleva un motivo, se avisa a los herederos y queda en la auditoría.</p>
+    <table class="tabla">
+      <thead><tr><th>Presentada</th><th>Titular</th><th>Heredero</th><th>Motivo</th><th>Estado</th><th></th></tr></thead>
+      <tbody>
+        @for (o of objeciones(); track o.id) {
+        <tr>
+          <td>{{ o.fecha | date:'dd/MM/yyyy HH:mm' }}</td>
+          <td class="nombre">{{ o.titular }}<span class="correo-chico">Proceso N.° {{ o.idProceso }} · {{ o.estadoProceso }}</span>
+            @if (o.fallecimientoAprobado) { <span class="correo-chico inactivo">Fallecimiento aprobado</span> }
+          </td>
+          <td>{{ o.autor }}@if (o.parentesco) { <span class="correo-chico">{{ o.parentesco }}</span> }</td>
+          <td><span class="texto-motivo">{{ o.motivo }}</span></td>
+          <td>
+            <span class="estado-pago" [class.mal]="pendienteDecision(o)" [class.ok]="o.estado === 'RESUELTA'">{{ o.estado }}</span>
+            @if (o.estado === 'ABIERTA' && o.procesoCerrado) { <span class="correo-chico">El proceso ya terminó</span> }
+          </td>
+          <td><button type="button" class="btn btn-sm btn-outline-secondary" (click)="abrirObjecion(o)">{{ pendienteDecision(o) ? 'Resolver' : 'Ver' }}</button></td>
+        </tr>
+        } @empty {
+        <tr><td colspan="6" class="vacio">No hay objeciones.</td></tr>
         }
       </tbody>
     </table>
@@ -448,6 +478,45 @@
     <div class="botones-form">
       <button type="button" class="btn btn-outline-secondary" [disabled]="motivoRechazo.trim().length < 10" (click)="rechazarReporte(r)">Rechazar</button>
       <button type="button" class="btn btn-primary" [disabled]="!r.tieneRegla" (click)="aprobarReporte(r)">Aprobar y abrir el proceso</button>
+    </div>
+  </div>
+  }
+  }
+</app-modal>
+
+<app-modal titulo="Objeción de un heredero" [abierto]="!!objecionAbierta()" [ancho]="true" (cerrar)="objecionAbierta.set(null)">
+  @if (objecionAbierta(); as o) {
+  <dl class="detalle-reclamo">
+    <div><dt>Titular</dt><dd>{{ o.titular }} · {{ o.correoTitular }}</dd></div>
+    <div><dt>Proceso</dt><dd>N.° {{ o.idProceso }} · {{ o.estadoProceso }}@if (o.fallecimientoAprobado) { · fallecimiento aprobado }</dd></div>
+    <div>
+      <dt>Último ingreso del titular</dt>
+      <dd>{{ o.ultimoAcceso ? (o.ultimoAcceso | date:'dd/MM/yyyy HH:mm') : 'Nunca' }}</dd>
+    </div>
+    <div><dt>Presentada por</dt><dd>{{ o.autor }}@if (o.parentesco) { ({{ o.parentesco }}) }@if (o.correoAutor) { · {{ o.correoAutor }} } · {{ o.fecha | date:'dd/MM/yyyy HH:mm' }}</dd></div>
+    <div><dt>Motivo de la objeción</dt><dd class="texto-largo">{{ o.motivo }}</dd></div>
+    @if (o.estado === 'RESUELTA') {
+    <div><dt>Resolución@if (o.fechaResolucion) { ({{ o.fechaResolucion | date:'dd/MM/yyyy HH:mm' }}) }</dt><dd class="texto-largo">{{ o.resolucion ?? 'Resuelta por el titular' }}</dd></div>
+    }
+  </dl>
+
+  @if (mensajeObjecion()) { <p class="ok-form">{{ mensajeObjecion() }}</p> }
+
+  @if (pendienteDecision(o)) {
+  <div class="campos">
+    <label for="notaObjecion">Motivo de la decisión</label>
+    <p class="nota-tipos">Se envía a los herederos por correo y queda en la auditoría. Si el titular sigue activo, lo correcto es esperar a que él la resuelva.</p>
+    <textarea id="notaObjecion" name="notaObjecion" class="form-control" rows="3" maxlength="250" [(ngModel)]="notaObjecion"
+              (ngModelChange)="confirmandoCancelar.set(false)"></textarea>
+    @if (errorObjecion()) { <p class="error-form">{{ errorObjecion() }}</p> }
+    @if (confirmandoCancelar()) {
+    <p class="error-form">El proceso N.° {{ o.idProceso }} se cancelará y el legado no se liberará. Esto no se puede deshacer. Pulsa otra vez para confirmar.</p>
+    }
+    <div class="botones-form">
+      <button type="button" class="btn btn-outline-danger" [disabled]="notaObjecion.trim().length < 10" (click)="decidirObjecion(o, 'CANCELAR_PROCESO')">
+        {{ confirmandoCancelar() ? 'Sí, cancelar el proceso' : 'Aceptar y cancelar el proceso' }}
+      </button>
+      <button type="button" class="btn btn-primary" [disabled]="notaObjecion.trim().length < 10" (click)="decidirObjecion(o, 'DESESTIMAR')">Desestimar: el proceso continúa</button>
     </div>
   </div>
   }

@@ -3,7 +3,7 @@ import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
 import { API_URL } from '../core/api.config';
 import { DatosPlan, PlanAdmin } from '../models/suscripcion.model';
-import { AlertaInactividad, BandejaPagos, ProcesoEnEspera, ReclamoAdmin, ReporteFallecimiento, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
+import { AlertaInactividad, BandejaPagos, ObjecionAdmin, ProcesoEnEspera, ReclamoAdmin, ReporteFallecimiento, RegistroAuditoria, ResumenMonitoreo, UsuarioAdmin } from '../models/auth.model';
 
 // Servicio: administración de usuarios (solo rol ADMINISTRADOR)
 @Injectable({ providedIn: 'root' })
@@ -89,6 +89,15 @@ export class AdminService {
 
     responderReclamo(id: number, respuesta: string): Observable<{ mensaje: string }> {
         return this.http.post<{ mensaje: string }>(`${this.apiUrl}/reclamos/${id}/respuesta`, { respuesta });
+    }
+
+    // ---- Objeciones (el admin las resuelve si el titular no puede) ----
+    getObjeciones(): Observable<ObjecionAdmin[]> {
+        return this.http.get<ObjecionAdmin[]>(`${this.apiUrl}/objeciones`);
+    }
+
+    resolverObjecion(id: number, decision: 'DESESTIMAR' | 'CANCELAR_PROCESO', nota: string): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/objeciones/${id}/resolver`, { decision, nota });
     }
 
     // ---- Reportes de fallecimiento ----
