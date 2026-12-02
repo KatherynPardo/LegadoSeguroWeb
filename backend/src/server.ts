@@ -11,8 +11,8 @@ const CADA_HORA = 60 * 60 * 1000;
 async function monitorear() {
   try {
     const r = await ejecutarMonitoreo();
-    if (r.alertas + r.iniciados + r.liberados > 0) {
-      console.log(`Monitoreo: ${r.alertas} alerta(s), ${r.iniciados} proceso(s) iniciado(s), ${r.liberados} liberado(s)`);
+    if (r.alertas + r.iniciados + r.liberados + r.membresias > 0) {
+      console.log(`Monitoreo: ${r.alertas} alerta(s), ${r.iniciados} proceso(s) iniciado(s), ${r.liberados} liberado(s), ${r.membresias} membresía(s)`);
     }
   } catch (error) {
     console.error('Error en el monitoreo de inactividad:', error);

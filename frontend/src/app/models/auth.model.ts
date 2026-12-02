@@ -55,6 +55,7 @@ export interface ResumenMonitoreo {
     alertas: number;
     iniciados: number;
     liberados: number;
+    membresias: number; // avisos de vencimiento y pasos al plan Básico
 }
 
 export interface UsuarioAdmin {

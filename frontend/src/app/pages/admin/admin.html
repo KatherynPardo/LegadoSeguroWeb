@@ -212,8 +212,8 @@
 
   @if (pestana() === 'Monitoreo') {
   <div class="tarjeta demo">
-    <strong>Demostración: simular inactividad</strong>
-    <p class="nota-tipos">Envía ya la alerta "¿Sigues ahí?" al propietario elegido, por correo y como notificación a los dispositivos donde la activó, como si llevara los días de su regla sin entrar. No cambia fechas en la base. Después puedes usar "Adelantar plazo" y "Ejecutar monitoreo ahora" para mostrar cómo se abre el proceso.</p>
+    <strong>Demostración: simular inactividad y vencer la membresía</strong>
+    <p class="nota-tipos">Envía ya la alerta "¿Sigues ahí?" al propietario elegido, por correo y como notificación a los dispositivos donde la activó, como si llevara los días de su regla sin entrar. No cambia fechas en la base. Después puedes usar "Adelantar plazo" y "Ejecutar monitoreo ahora" para mostrar cómo se abre el proceso. <strong>Adelantar membresía</strong> adelanta una etapa del plan de pago del propietario elegido por cada pulsación (vence en 2 días, vencida, fin de la gracia); después "Ejecutar monitoreo ahora" envía el aviso o lo pasa al plan Básico.</p>
     <div class="fila-demo">
       <select class="form-select" [(ngModel)]="idDemo" aria-label="Propietario para la demostración">
         <option [ngValue]="null">Elige un propietario</option>
@@ -222,6 +222,7 @@
       <button type="button" class="btn btn-outline-primary" [disabled]="!idDemo || simulando()" (click)="simular()">
         {{ simulando() ? 'Enviando...' : 'Simular inactividad (demo)' }}
       </button>
+      <button type="button" class="btn btn-outline-secondary" [disabled]="!idDemo" title="Solo pruebas: cada pulsación adelanta una etapa del vencimiento de su plan de pago" (click)="adelantarMembresia()">Adelantar membresía (demo)</button>
     </div>
   </div>
 
@@ -240,6 +241,7 @@
       <div><strong>{{ r.alertas }}</strong><span>Alertas enviadas</span></div>
       <div><strong>{{ r.iniciados }}</strong><span>Procesos iniciados</span></div>
       <div><strong>{{ r.liberados }}</strong><span>Procesos liberados</span></div>
+      <div><strong>{{ r.membresias }}</strong><span>Membresías (avisos o fin)</span></div>
     </div>
     }
     @if (mensajeMonitoreo()) { <p class="ok-form">{{ mensajeMonitoreo() }}</p> }

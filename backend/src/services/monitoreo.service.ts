@@ -9,13 +9,14 @@ import { pool } from '../config/database';
 import { FRONTEND_URL } from '../config/env';
 import { avisarInicioProceso, liberarProcesosListos } from './liberacion.service';
 import { notificar } from './notificacion.service';
+import { revisarMembresias } from './suscripcion.service';
 
 type Inactivo = {
   id_regla: number; id_usuario: number; dias_inactividad: number; dias_gracia: number;
   nombres: string; correo: string; ultima_actividad: string;
 };
 
-export type ResumenMonitoreo = { revisados: number; alertas: number; iniciados: number; liberados: number };
+export type ResumenMonitoreo = { revisados: number; alertas: number; iniciados: number; liberados: number; membresias: number };
 
 export async function ejecutarMonitoreo(): Promise<ResumenMonitoreo> {
   // Quien volvió a entrar después de la alerta ya no está en riesgo
@@ -74,7 +75,9 @@ export async function ejecutarMonitoreo(): Promise<ResumenMonitoreo> {
   }
 
   const liberados = await liberarProcesosListos();
-  return { revisados: revisados.rows[0].n, alertas, iniciados, liberados };
+  // Membresías: avisos de vencimiento y paso al plan Básico (no afecta a la liberación)
+  const membresias = await revisarMembresias();
+  return { revisados: revisados.rows[0].n, alertas, iniciados, liberados, membresias };
 }
 
 async function buscarInactivosReal(): Promise<Inactivo[]> {

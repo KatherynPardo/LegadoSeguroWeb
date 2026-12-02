@@ -3,7 +3,7 @@ import { ActivatedRoute } from '@angular/router';
 import { DatePipe, DecimalPipe, Location } from '@angular/common';
 import { Modal } from '../../components/modal/modal';
 import { DocumentoLegal } from '../../components/documento-legal/documento-legal';
-import { Idioma, TERMINOS } from '../../core/legal';
+import { Idioma, TERMINOS, VERSION_TERMINOS } from '../../core/legal';
 import { SuscripcionService } from '../../services/suscripcion.service';
 import { EmpresaSunat, PagoIniciado, Plan, ResultadoPago, Suscripcion as DatosSuscripcion } from '../../models/suscripcion.model';
 
@@ -20,8 +20,14 @@ export class Suscripcion implements OnInit {
   pagando = signal(false);
   planAPagar = signal<Plan | null>(null);
 
+  // Membresía mensual: cancelar (sigue hasta fin de mes) o reanudar
+  mostrarCancelar = signal(false);
+  ocupado = signal(false);
+  readonly diasGracia = 7; // el mismo valor que DIAS_GRACIA en el backend
+
   // Términos y condiciones que se muestran y se aceptan dentro del proceso de compra
   terminos = TERMINOS;
+  readonly versionTerminos = VERSION_TERMINOS;
   idiomaTerminos = signal<Idioma>('es');
   aceptoTerminos = signal(false);
 
@@ -59,18 +65,34 @@ export class Suscripcion implements OnInit {
     return this.datos()?.planes.find(p => p.id === this.datos()?.idPlanActual);
   }
 
-  elegir(plan: Plan): void {
+  // Herederos que permite el plan Básico (para explicar qué se pierde al cancelar)
+  limiteBasico(): string {
+    const basico = this.datos()?.planes.find(p => p.precio === 0);
+    return basico?.limiteHerederos == null ? 'sin límite' : String(basico.limiteHerederos);
+  }
+
+  private accionMembresia(accion: 'cancelar' | 'reanudar'): void {
     this.mensaje.set('');
     this.error.set('');
-
-    this.suscripcionService.elegirPlan(plan.id).subscribe({
+    this.ocupado.set(true);
+    const peticion = accion === 'cancelar' ? this.suscripcionService.cancelarMembresia() : this.suscripcionService.reanudarMembresia();
+    peticion.subscribe({
       next: r => {
         this.mensaje.set(r.mensaje);
+        this.mostrarCancelar.set(false);
+        this.ocupado.set(false);
         this.cargar();
       },
-      error: err => this.error.set(err.error?.mensaje ?? 'No se pudo cambiar el plan')
+      error: err => {
+        this.error.set(err.error?.mensaje ?? 'No se pudo completar. Intenta de nuevo.');
+        this.mostrarCancelar.set(false);
+        this.ocupado.set(false);
+      }
     });
   }
+
+  cancelarMembresia(): void { this.accionMembresia('cancelar'); }
+  reanudar(): void { this.accionMembresia('reanudar'); }
 
   // Paso de la compra: primero se aceptan los términos, luego se abre el formulario de Niubiz
   paso = signal<'resumen' | 'pago'>('resumen');

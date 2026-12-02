@@ -70,7 +70,7 @@ Tabla: Requerimientos funcionales
 | RF-07 | El sistema detecta la inactividad y abre automáticamente un proceso de liberación; el propietario puede cancelarlo. |
 | RF-08 | El administrador mantiene el catálogo de documentos que se piden a los herederos; el propietario elige cuáles aplican a cada heredero. |
 | RF-09 | El heredero ingresa a su portal con un código y marca los documentos que ya reunió. |
-| RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago que el administrador configura (precio y límite de herederos), y avisa cuándo mejorar de plan. |
+| RF-10 | El sistema ofrece un plan Básico gratuito (1 heredero) y planes de pago mensuales que el administrador configura (precio y límite de herederos), avisa cuándo mejorar de plan y cuándo vence el mes pagado, y permite renovar o cancelar la membresía sin perder los herederos ni detener la liberación (módulo 7.23). |
 | RF-11 | El propietario consulta su dashboard, sus reportes y su historial. |
 | RF-12 | El administrador consulta los usuarios y la auditoría, y puede activar o desactivar cuentas. |
 | RF-13 | El heredero validado puede reportar el fallecimiento del titular; el administrador lo revisa y, si lo aprueba, se abre el proceso de liberación. |
@@ -616,8 +616,12 @@ Plan que tiene o tuvo cada usuario.
 | id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
 | id_plan | INT | FK → plan | NOT NULL | Referencia a plan. |
 | fecha_inicio | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de inicio. |
-| fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de fin (vacío = sigue abierto). |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | En un plan de pago, día en que vence el mes pagado (vacío en el plan Básico, que no vence). |
+| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | PENDIENTE (pago en curso), ACTIVA, RENOVADA (reemplazada por su renovación), VENCIDA (no renovó y terminó la gracia) o CANCELADA. |
+| renovacion_cancelada | BOOLEAN | — | NOT NULL; Por defecto FALSE | El usuario pulsó Cancelar membresía: no se renueva y termina en fecha_fin, sin gracia (migración 031). |
+| fecha_cancelacion | TIMESTAMPTZ | — | Puede ser vacío | Cuándo canceló la membresía. |
+| aviso_por_vencer | TIMESTAMPTZ | — | Puede ser vacío | Cuándo se avisó que vence en 3 días (evita repetir el aviso). |
+| aviso_vencida | TIMESTAMPTZ | — | Puede ser vacío | Cuándo se avisó que venció y empezó la gracia. |
 
 #### suscripcion_push
 
@@ -3973,6 +3977,131 @@ Solución: Falta escribir el motivo de la decisión (al menos 10 caracteres). Si
 Verificación: `SELECT estado, fecha_resolucion FROM objecion WHERE id_objecion = <id>` muestra `RESUELTA`; la auditoría registra `RESOLVER_OBJECION_ADMIN`.
 :::
 
+### 7.23 Módulo: Membresía mensual (vencer, renovar y cancelar)
+
+**Objetivo del módulo:** responder a la observación de la exposición del 01/12/2026: "¿el plan es mensual o anual?, ¿qué pasa si no paga?, ¿qué pasa con los herederos?, ¿se puede cancelar?". Hasta entonces las pantallas decían "/ mes", pero el pago era único y el plan nunca vencía. **Requerimiento que atiende:** RF-10. **Archivos creados:** `supabase/migrations/031_membresia_mensual.sql` y la prueba `docs/herramientas/prueba-membresias.ts`. **Archivos modificados:** `services/suscripcion.service.ts`, `services/monitoreo.service.ts`, `services/admin.service.ts`, sus controladores y rutas en el backend; `pages/suscripcion`, `pages/admin`, `core/legal.ts` (términos, versión 1.2) y `models/suscripcion.model.ts` en el frontend.
+
+Reglas de la membresía:
+
+Tabla: Reglas de la membresía mensual
+| Situación | Qué pasa |
+|---|---|
+| Paga un plan | Cubre **un mes** (`fecha_fin` = día en que vence). No se cobra solo: para renovar se vuelve a pagar. |
+| Faltan 3 días | El monitoreo avisa por correo y notificación (una sola vez). Desde 7 días antes aparece el botón **Renovar**. |
+| Renueva antes de vencer | El mes nuevo empieza cuando termina el pagado: no pierde días. |
+| No renueva | Conserva el plan **7 días de gracia** (aviso el día que vence). Luego pasa al plan **Básico** (`VENCIDA`). |
+| Pasa al Básico | **No se corta el acceso** ni se borran activos o herederos; solo no puede designar más herederos de los que permite el Básico. |
+| No paga y no entra | La falta de pago **no detiene** el monitoreo ni la liberación: los herederos reciben el legado igual. |
+| Cancela la membresía | Conserva el plan hasta el fin del mes pagado y luego pasa al Básico, sin gracia. Puede **reanudarla** antes de esa fecha. Si ya estaba en la gracia, pasa al Básico en el acto. |
+| Cambia a otro plan de pago | El nuevo mes empieza el día en que paga. |
+
+:::paso 7.23.1 Guardar el vencimiento y calcular la vigencia
+Objetivo: Que cada pago cubra un mes y que los límites del plan se calculen con la suscripción **vigente**, no con la última pagada.
+Acción:
+1. Ejecutar `031_membresia_mensual.sql`: agrega `renovacion_cancelada`, `fecha_cancelacion`, `aviso_por_vencer` y `aviso_vencida` a `suscripcion`, y da un mes desde ese día a los planes de pago que ya estaban activos sin vencimiento (para que nadie pierda su plan de golpe).
+2. En `suscripcion.service.ts`, definir la condición `SQL_VIGENTE` (activa y sin vencer, contando la gracia; una cancelada dura hasta `fecha_fin`) y usarla en `limiteDeHerederos`, en la pantalla Suscripción y en el pago.
+3. Crear las funciones puras `estadoMembresia` (VIGENTE, POR_VENCER, EN_GRACIA o CANCELADA) y `finDelPeriodo` (fecha del nuevo vencimiento, con `sumarMes`: 31/01 + 1 mes = 28/02).
+4. En `confirmarPago`, guardar `fecha_fin = finDelPeriodo(...)`; la suscripción anterior del mismo plan queda `RENOVADA`. En `iniciarPago`, rechazar con 409 pagar el mismo plan cuando faltan más de 7 días.
+Comando:
+```
+# Terminal, dentro de la carpeta backend
+node ../ia/scripts-pruebas/migrar.js 031_membresia_mensual.sql
+
+// backend/src/services/suscripcion.service.ts (fragmento)
+export function finDelPeriodo(finAnterior: Date | null, ahora = new Date()): Date {
+  const base = finAnterior && finAnterior > ahora ? finAnterior : ahora;
+  return sumarMes(base);
+}
+```
+Explicación: El plan Básico no vence (`fecha_fin` vacía). Los herederos ya designados nunca se borran: el límite solo se revisa al designar uno nuevo (`revisarLimite`), y la liberación no consulta el plan. Por eso, que una persona deje de pagar no perjudica a su familia.
+Evidencia:
+resultado: Migración aplicada el 02/12/2026
+```resultado
+migración aplicada
+suscripción Premium que ya existía: ACTIVA, fecha_fin = 02/01/2027 (un mes desde la migración)
+```
+Resultado esperado: La pantalla Suscripción muestra "Pagado hasta el…" debajo del plan.
+Error frecuente: Un usuario con plan de pago aparece como Básico.
+Solución: Su mes y los 7 días de gracia ya pasaron (`estado = 'VENCIDA'`). Es lo esperado: renueva desde Suscripción.
+Verificación: `SELECT estado, fecha_fin, renovacion_cancelada FROM suscripcion WHERE id_usuario = <id>`.
+:::
+
+:::paso 7.23.2 Avisar el vencimiento y pasar al Básico desde el monitoreo
+Objetivo: Avisar a tiempo y aplicar el fin del plan sin intervención manual.
+Acción:
+1. Crear `revisarMembresias()` en `suscripcion.service.ts` con tres pasos: aviso "vence el…" cuando faltan 3 días; aviso "venció" el día del vencimiento (empieza la gracia); y paso al Básico (`VENCIDA`, o `CANCELADA` si la canceló) con el aviso "Ahora tienes el plan Básico" y la auditoría `FIN_MEMBRESIA`.
+2. Llamarla al final de `ejecutarMonitoreo()`, que ya corre cada hora en local y una vez al día en Vercel; el resumen suma el dato `membresias`.
+3. Para la demostración, agregar en Administración → Monitoreo el botón **Adelantar membresía (demo)** (`POST /api/admin/usuarios/:id/adelantar-membresia`): cada pulsación adelanta una etapa (vence en 2 días, vencida, fin de la gracia) y después **Ejecutar monitoreo ahora** envía el aviso o lo pasa al Básico.
+Comando:
+```
+// backend/src/services/monitoreo.service.ts (fragmento)
+const membresias = await revisarMembresias();
+return { revisados: revisados.rows[0].n, alertas, iniciados, liberados, membresias };
+```
+Explicación: Las columnas `aviso_por_vencer` y `aviso_vencida` guardan cuándo se envió cada aviso, así el monitoreo, que corre muchas veces, no lo repite. Los avisos van por correo y como notificación push que abre la pantalla Suscripción.
+Evidencia:
+resultado: Prueba del 02/12/2026 (SMTP_HOST= npx tsx ../docs/herramientas/prueba-membresias.ts; propietaria y herederos de prueba borrados al terminar)
+```resultado
+--- 1. Cálculos (sin base de datos) ---
+OK    Faltan 20 días: VIGENTE, aún no renueva
+OK    Faltan 5 días: POR_VENCER, ya puede renovar
+OK    Venció ayer: EN_GRACIA, conserva el plan 7 días desde que venció
+OK    Cancelada: CANCELADA, sin gracia
+OK    Renovar 5 días antes: el mes nuevo empieza al terminar el pagado
+OK    Renovar en la gracia (ya venció): empieza hoy
+OK    Primer pago u otro plan: un mes desde hoy
+OK    31 de enero + 1 mes = 28 de febrero
+--- 2. Plan Premium (límite 2) pagado hace 10 días ---
+OK    Suscripción vigente, aún no se puede renovar
+OK    Límite de herederos del Premium
+OK    Pagar el mismo plan con 20 días por delante se rechaza | Tu plan vence el 22/12/2026: podrás renovarlo desde 7 días antes
+--- 3. Faltan 2 días ---
+OK    El monitoreo avisa "vence pronto"
+OK    Llega el correo/notificación | LegadoSeguro: tu plan Premium vence el 04/12/2026
+OK    No se repite en la siguiente pasada
+--- 4. Venció hace un momento ---
+OK    Aviso de vencida y empieza la gracia | conserva hasta 2026-12-09
+OK    Durante la gracia conserva el límite del Premium
+--- 5. Pasaron los 7 días de gracia sin renovar ---
+OK    La suscripción queda VENCIDA
+OK    Ahora rige el límite del plan Básico | límite 1
+OK    Sus 2 herederos se conservan activos (no se borra nada)
+OK    Suscripción explica por qué está en Básico
+OK    Queda en la auditoría | Plan Premium de Marta: no se renovó y terminaron los 7 días de gracia; pasa al plan Básico
+--- 6. Nuevo mes pagado: cancelar y reanudar ---
+OK    Cancelar: no corta nada en el acto
+OK    Cancelar otra vez se rechaza
+OK    Reanudar deshace la cancelación
+OK    Al terminar el mes pagado pasa al Básico sin gracia (CANCELADA)
+OK    Cancelar y reanudar quedan en la auditoría
+--- 7. Cancelar cuando ya estaba en la gracia ---
+OK    Pasa al Básico en el acto
+Limpieza: no quedó nada de la prueba
+RESULTADO: todo bien
+```
+Resultado esperado: 27 de 27. La prueba no cobra con Niubiz ni consume números de boleta: la fecha de la renovación se prueba con la función pura `finDelPeriodo`.
+Error frecuente: El aviso "vence pronto" no llega.
+Solución: El monitoreo envía cada aviso una sola vez; si ya se envió, `aviso_por_vencer` tiene fecha. Con **Adelantar membresía (demo)** se reinicia el aviso.
+Verificación: La auditoría registra `FIN_MEMBRESIA` y la tabla `notificacion` guarda cada aviso.
+:::
+
+:::paso 7.23.3 Renovar, cancelar y reanudar desde Suscripción
+Objetivo: Que el usuario vea cuándo vence su plan y decida sin sorpresas.
+Acción:
+1. Crear `cancelarMembresia` y `reanudarMembresia` en el servicio, con las rutas `POST /api/suscripcion/cancelar` y `POST /api/suscripcion/reanudar`; ambas quedan en la auditoría (`CANCELAR_MEMBRESIA`, `REANUDAR_MEMBRESIA`) y la cancelación se confirma por correo.
+2. En `pages/suscripcion`, mostrar bajo el plan su estado ("Pagado hasta…", "Vence el… ya puedes renovarlo", "Venció… lo conservas hasta…", "Membresía cancelada…") y los botones **Renovar**, **Cancelar membresía** o **Reanudar membresía**.
+3. La ventana de cancelar explica qué se **conserva** (cuenta, activos, todos los herederos, monitoreo y liberación) y qué se **pierde** (designar más herederos de los que permite el Básico).
+4. Se quitó la ruta `POST /api/suscripcion/plan` (volver al Básico al instante), reemplazada por **Cancelar membresía**, y se actualizaron los términos y condiciones (versión 1.2, español e inglés).
+Explicación: Cancelar no devuelve el mes pagado ni corta nada en el acto, igual que en los servicios de suscripción conocidos. El cobro automático cada mes requeriría que Niubiz guarde la tarjeta (afiliar el comercio a pagos recurrentes); por eso hoy se renueva pagando de nuevo, con avisos a tiempo. **Límite conocido:** al pasar al Básico, los herederos ya designados siguen recibiendo el legado aunque pasen del límite del plan. Se eligió así para no perjudicar a la familia de un titular que dejó de pagar porque falleció; como mejora a futuro, los herederos extra quedarían en pausa solo si el titular volvió a entrar después de que su plan terminó (ver `docs/TRASLADO.md`, punto 8).
+Evidencia:
+![Suscripción con el plan Premium por vencer: fecha, botones Renovar y Cancelar membresía, y la explicación de cómo funciona la membresía](docs/capturas/7-23_membresia_por_vencer.png)
+![Ventana Cancelar membresía: hasta cuándo conserva el plan, qué conserva y qué pierde](docs/capturas/7-23_cancelar_membresia.png)
+Resultado esperado: Al cancelar, el plan sigue hasta su fecha y aparece **Reanudar membresía**; al reanudar, vuelve a **Cancelar membresía**.
+Error frecuente: El botón **Renovar** no aparece.
+Solución: Solo aparece desde 7 días antes del vencimiento o durante la gracia; antes no hace falta pagar.
+Verificación: En la base, `renovacion_cancelada` cambia a TRUE al cancelar y a FALSE al reanudar.
+:::
+
 ## 8. Integraciones externas
 
 Las integraciones son servicios de terceros que el sistema usa a través del backend. Las claves y tokens de cada uno viven solo en el archivo `.env`.
@@ -4407,6 +4536,16 @@ Tabla: Pruebas funcionales del backend
 | P-147 | El administrador cancela el proceso por la objeción | Proceso CANCELADO, objeciones cerradas, auditoría y aviso a los dos herederos | Así fue | Aprobado |
 | P-148 | Decidir sobre una objeción de un proceso ya terminado | No se permite (409) | Rechazado | Aprobado |
 | P-149 | Pestaña Objeciones: cancelar el proceso | Pide una segunda pulsación antes de cancelar | Así fue | Aprobado |
+| P-150 | Estado del mes: faltan 20 días, 5 días, venció ayer, cancelada | VIGENTE, POR_VENCER, EN_GRACIA, CANCELADA | Así fue | Aprobado |
+| P-151 | Nuevo vencimiento al renovar antes, en la gracia, en el primer pago y un 31 de enero | Sin perder días; 28 de febrero | Así fue | Aprobado |
+| P-152 | Pagar el mismo plan con 20 días por delante | 409: podrás renovarlo desde 7 días antes | 409 | Aprobado |
+| P-153 | Monitoreo con 2 días por vencer, dos pasadas | Un solo aviso "vence el…" | Un aviso | Aprobado |
+| P-154 | Monitoreo el día del vencimiento | Aviso de vencida; conserva el límite del plan en la gracia | Así fue | Aprobado |
+| P-155 | Monitoreo al terminar la gracia | VENCIDA, límite del Básico, herederos conservados, FIN_MEMBRESIA | Así fue | Aprobado |
+| P-156 | Cancelar la membresía; cancelar otra vez | Sigue el plan hasta su fecha; 409 | Así fue | Aprobado |
+| P-157 | Reanudar y, cancelada, llegar al fin del mes | Se deshace; luego CANCELADA sin gracia | Así fue | Aprobado |
+| P-158 | Cancelar durante la gracia | Pasa al Básico en el acto | Así fue | Aprobado |
+| P-159 | Pantalla Suscripción: por vencer, cancelar y reanudar | Fecha, botones y ventana con qué se conserva y qué se pierde | Así fue | Aprobado |
 
 ### 10.2 Pruebas de integración (Frontend → Backend → Supabase)
 

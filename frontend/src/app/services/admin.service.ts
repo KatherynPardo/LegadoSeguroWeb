@@ -45,6 +45,11 @@ export class AdminService {
     }
 
     // Solo para la demostración: envía ya la alerta de inactividad (correo y notificación push)
+    // Solo pruebas: adelanta una etapa el vencimiento de la membresía de pago del usuario
+    adelantarMembresia(idUsuario: number): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${this.apiUrl}/usuarios/${idUsuario}/adelantar-membresia`, {});
+    }
+
     simularInactividad(idUsuario: number): Observable<{ mensaje: string }> {
         return this.http.post<{ mensaje: string }>(`${this.apiUrl}/usuarios/${idUsuario}/simular-inactividad`, {});
     }

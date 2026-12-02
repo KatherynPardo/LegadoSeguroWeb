@@ -2,7 +2,8 @@
 
 import { Request, Response } from 'express';
 import {
-  cambiarPlan, confirmarPago, iniciarPago, listarPlanes, obtenerSuscripcion, ReglaPago, validarComprobante, verPago
+  cancelarMembresia, confirmarPago, iniciarPago, listarPlanes, obtenerSuscripcion, ReglaPago, reanudarMembresia,
+  validarComprobante, verPago
 } from '../services/suscripcion.service';
 import { enviarComprobantePorCorreo, generarComprobante } from '../services/comprobante.service';
 import { FRONTEND_URL } from '../config/env';
@@ -24,26 +25,6 @@ export async function verSuscripcion(_req: Request, res: Response) {
   } catch (error) {
     console.error('Error al obtener la suscripción:', error);
     res.status(500).json({ mensaje: 'Error al obtener la suscripción' });
-  }
-}
-
-export async function elegirPlan(req: Request, res: Response) {
-  const idPlan = req.body.idPlan;
-  if (!Number.isInteger(idPlan) || idPlan <= 0) {
-    res.status(400).json({ mensaje: 'Elige un plan' });
-    return;
-  }
-
-  try {
-    const problema = await cambiarPlan(idPlan, res.locals.usuarioId, obtenerIp(req));
-    if (problema) {
-      res.status(409).json({ mensaje: problema });
-      return;
-    }
-    res.json({ mensaje: 'Plan actualizado' });
-  } catch (error) {
-    console.error('Error al cambiar el plan:', error);
-    res.status(500).json({ mensaje: 'Error al cambiar el plan' });
   }
 }
 
@@ -141,3 +122,22 @@ export async function respuestaPago(req: Request, res: Response) {
   }
   res.redirect(303, `${volver}?pedido=${numeroPedido}`);
 }
+
+// POST /api/suscripcion/cancelar (con sesión): no renovar; el plan sigue hasta el fin del mes pagado
+// POST /api/suscripcion/reanudar (con sesión): deshace la cancelación antes de que termine el mes
+function accionMembresia(accion: (idUsuario: number, ip: string | null) => Promise<string>, error500: string) {
+  return async (req: Request, res: Response) => {
+    try {
+      res.json({ mensaje: await accion(res.locals.usuarioId, obtenerIp(req)) });
+    } catch (error) {
+      if (error instanceof ReglaPago) {
+        res.status(error.estado).json({ mensaje: error.message });
+        return;
+      }
+      console.error(error500, error);
+      res.status(500).json({ mensaje: error500 });
+    }
+  };
+}
+export const cancelar = accionMembresia(cancelarMembresia, 'Error al cancelar la membresía');
+export const reanudar = accionMembresia(reanudarMembresia, 'Error al reanudar la membresía');

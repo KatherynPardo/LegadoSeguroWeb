@@ -48,9 +48,20 @@ export interface DatosComprobante {
 }
 
 // Escenarios del ambiente de pruebas de Niubiz: qué tarjeta y qué correo escribir para ver cada resultado
+// Momento del mes de una membresía de pago (null en el plan Básico)
+export interface Membresia {
+    estado: 'VIGENTE' | 'POR_VENCER' | 'EN_GRACIA' | 'CANCELADA';
+    vence: string;               // fin del mes pagado
+    diasRestantes: number;
+    graciaHasta: string | null;  // hasta cuándo conserva el plan si no renueva (null si la canceló)
+    puedeRenovar: boolean;       // desde 7 días antes de vencer y durante la gracia
+}
+
 export interface Suscripcion {
     idPlanActual: number | null;
     desde: string | null;
+    membresia: Membresia | null;
+    terminada: { plan: string; vencio: string; estado: 'VENCIDA' | 'CANCELADA' } | null; // último plan de pago que terminó hace poco
     limiteHerederos: number | null;
     planes: Plan[];
     uso: { activos: number; beneficiarios: number };

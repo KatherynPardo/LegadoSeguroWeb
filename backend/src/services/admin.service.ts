@@ -234,3 +234,38 @@ export async function resolverObjecionAdmin(
   }
   return cancelado ? 'Objeción aceptada: el proceso quedó cancelado y se avisó a los herederos' : 'Objeción desestimada: el proceso continúa y se avisó al heredero';
 }
+
+// Solo para pruebas y la demostración: adelanta la membresía de pago de un usuario una etapa por pulsación,
+// para mostrar sin esperar un mes los avisos y el paso al plan Básico (lo hace el monitoreo, como siempre):
+//   vigente → faltan 2 días (aviso "vence pronto") → venció hace un momento (gracia) → terminó la gracia
+export async function adelantarMembresia(idUsuario: number, idAdmin: number, ip: string | null): Promise<string | null> {
+  const r = await pool.query(
+    `SELECT s.id_suscripcion, s.fecha_fin, s.renovacion_cancelada, pl.nombre
+     FROM suscripcion s JOIN plan pl ON pl.id_plan = s.id_plan
+     WHERE s.id_usuario = $1 AND s.estado = 'ACTIVA' AND pl.precio > 0 AND s.fecha_fin IS NOT NULL
+     ORDER BY s.fecha_inicio DESC LIMIT 1`,
+    [idUsuario]
+  );
+  const s = r.rows[0];
+  if (!s) return null;
+
+  const faltan = (new Date(s.fecha_fin).getTime() - Date.now()) / 86400000;
+  let sql: string, etapa: string;
+  if (faltan > 2.5) {
+    sql = "fecha_fin = NOW() + INTERVAL '2 days', aviso_por_vencer = NULL, aviso_vencida = NULL";
+    etapa = 'ahora vence en 2 días';
+  } else if (faltan > 0) {
+    sql = "fecha_fin = NOW() - INTERVAL '1 minute', aviso_vencida = NULL";
+    etapa = s.renovacion_cancelada ? 'terminó el mes de la membresía cancelada' : 'acaba de vencer (empieza la gracia)';
+  } else {
+    sql = "fecha_fin = NOW() - INTERVAL '7 days 1 minute'";
+    etapa = 'terminaron los días de gracia';
+  }
+  await pool.query(`UPDATE suscripcion SET ${sql} WHERE id_suscripcion = $1`, [s.id_suscripcion]);
+  await pool.query(
+    `INSERT INTO auditoria (id_usuario, accion, entidad, id_entidad, descripcion, ip_origen)
+     VALUES ($1, 'ADELANTAR_MEMBRESIA', 'suscripcion', $2, $3, $4)`,
+    [idAdmin, s.id_suscripcion, `Prueba: el plan ${s.nombre} ${etapa}`, ip]
+  );
+  return `Plan ${s.nombre}: ${etapa}. Ejecuta el monitoreo para que envíe el aviso o pase al plan Básico`;
+}

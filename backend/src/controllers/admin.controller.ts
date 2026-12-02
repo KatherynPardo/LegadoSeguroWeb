@@ -2,7 +2,7 @@
 
 import { Request, Response } from 'express';
 import {
-  adelantarAlerta, adelantarEspera, cambiarEstado, listarAlertas, listarAuditoria, listarObjeciones, listarProcesosEnEspera, listarUsuarios,
+  adelantarAlerta, adelantarEspera, adelantarMembresia, cambiarEstado, listarAlertas, listarAuditoria, listarObjeciones, listarProcesosEnEspera, listarUsuarios,
   resolverObjecionAdmin
 } from '../services/admin.service';
 import { ejecutarMonitoreo } from '../services/monitoreo.service';
@@ -74,7 +74,7 @@ export async function ejecutarMonitoreoAhora(req: Request, res: Response) {
     await pool.query(
       `INSERT INTO auditoria (id_usuario, accion, entidad, descripcion, ip_origen)
        VALUES ($1, 'EJECUTAR_MONITOREO', 'proceso_liberacion', $2, $3)`,
-      [res.locals.usuarioId, `Revisados ${resumen.revisados}: ${resumen.alertas} alerta(s), ${resumen.iniciados} proceso(s), ${resumen.liberados} liberado(s)`, obtenerIp(req)]
+      [res.locals.usuarioId, `Revisados ${resumen.revisados}: ${resumen.alertas} alerta(s), ${resumen.iniciados} proceso(s), ${resumen.liberados} liberado(s), ${resumen.membresias} membresía(s)`, obtenerIp(req)]
     );
     res.json(resumen);
   } catch (error) {
@@ -133,6 +133,26 @@ export async function adelantarFinEspera(req: Request, res: Response) {
   }
 }
 
+// POST /api/admin/usuarios/:id/adelantar-membresia (solo pruebas): una etapa del vencimiento por pulsación
+export async function adelantarVencimientoMembresia(req: Request, res: Response) {
+  const id = Number(req.params.id);
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ mensaje: 'Usuario no válido' });
+    return;
+  }
+  try {
+    const mensaje = await adelantarMembresia(id, res.locals.usuarioId, obtenerIp(req));
+    if (!mensaje) {
+      res.status(409).json({ mensaje: 'Ese usuario no tiene un plan de pago activo' });
+      return;
+    }
+    res.json({ mensaje });
+  } catch (error) {
+    console.error('Error al adelantar la membresía:', error);
+    res.status(500).json({ mensaje: 'Error al adelantar la membresía' });
+  }
+}
+
 // GET /api/admin/objeciones: todas las objeciones, primero las abiertas
 export async function obtenerObjeciones(_req: Request, res: Response) {
   try {
@@ -186,7 +206,7 @@ export async function monitoreoPorCron(req: Request, res: Response) {
     await pool.query(
       `INSERT INTO auditoria (id_usuario, accion, entidad, descripcion)
        VALUES (NULL, 'EJECUTAR_MONITOREO', 'proceso_liberacion', $1)`,
-      [`Cron diario: revisados ${resumen.revisados}, ${resumen.alertas} alerta(s), ${resumen.iniciados} proceso(s), ${resumen.liberados} liberado(s)`]
+      [`Cron diario: revisados ${resumen.revisados}, ${resumen.alertas} alerta(s), ${resumen.iniciados} proceso(s), ${resumen.liberados} liberado(s), ${resumen.membresias} membresía(s)`]
     );
     res.json(resumen);
   } catch (error) {

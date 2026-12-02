@@ -18,8 +18,13 @@ export class SuscripcionService {
         return this.http.get<Suscripcion>(`${API_URL}/suscripcion`);
     }
 
-    elegirPlan(idPlan: number): Observable<{ mensaje: string }> {
-        return this.http.post<{ mensaje: string }>(`${API_URL}/suscripcion/plan`, { idPlan });
+    // Cancelar la membresía (sigue hasta el fin del mes pagado) o deshacer la cancelación
+    cancelarMembresia(): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${API_URL}/suscripcion/cancelar`, {});
+    }
+
+    reanudarMembresia(): Observable<{ mensaje: string }> {
+        return this.http.post<{ mensaje: string }>(`${API_URL}/suscripcion/reanudar`, {});
     }
 
     iniciarPago(idPlan: number, aceptoTerminos: boolean, comprobante: DatosComprobante): Observable<PagoIniciado> {

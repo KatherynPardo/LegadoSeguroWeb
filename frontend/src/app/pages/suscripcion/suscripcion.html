@@ -11,7 +11,31 @@
     <div>
       <p class="etiqueta">Tu plan actual</p>
       <h2 class="plan-actual">{{ planActual()?.nombre ?? 'Gratuito' }}</h2>
-      @if (d.desde) { <p class="ayuda">Desde el {{ d.desde | date:'dd/MM/yyyy' }}</p> }
+      @if (d.membresia; as m) {
+      <p class="estado-membresia" [attr.data-estado]="m.estado">
+        @switch (m.estado) {
+          @case ('VIGENTE') { Pagado hasta el {{ m.vence | date:'dd/MM/yyyy' }} }
+          @case ('POR_VENCER') { Vence el {{ m.vence | date:'dd/MM/yyyy' }} ({{ m.diasRestantes }} día(s)): ya puedes renovarlo }
+          @case ('EN_GRACIA') { Venció el {{ m.vence | date:'dd/MM/yyyy' }}: lo conservas hasta el {{ m.graciaHasta | date:'dd/MM/yyyy' }} para renovarlo }
+          @case ('CANCELADA') { Membresía cancelada: conservas el plan hasta el {{ m.vence | date:'dd/MM/yyyy' }} }
+        }
+      </p>
+      <div class="acciones-membresia">
+        @if (m.puedeRenovar && planActual(); as p) {
+        <button type="button" class="btn btn-primary btn-sm" (click)="abrirCompra(p)">Renovar por S/ {{ p.precio | number:'1.2-2' }}</button>
+        }
+        @if (m.estado === 'CANCELADA') {
+        <button type="button" class="btn btn-outline-primary btn-sm" [disabled]="ocupado()" (click)="reanudar()">Reanudar membresía</button>
+        } @else {
+        <button type="button" class="btn btn-outline-danger btn-sm" (click)="mostrarCancelar.set(true)">Cancelar membresía</button>
+        }
+      </div>
+      } @else if (d.desde) {
+      <p class="ayuda">Desde el {{ d.desde | date:'dd/MM/yyyy' }}</p>
+      }
+      @if (d.terminada; as t) {
+      <p class="ayuda">Tu plan {{ t.plan }} terminó el {{ t.vencio | date:'dd/MM/yyyy' }} ({{ t.estado === 'CANCELADA' ? 'lo cancelaste' : 'no se renovó' }}). Tus herederos se conservan.</p>
+      }
     </div>
     <div class="uso">
       <div><strong>{{ d.uso.activos }}</strong><span>Activos registrados</span></div>
@@ -34,7 +58,7 @@
       @if (esActual(p)) {
       <span class="insignia ok">Plan actual</span>
       } @else if (p.precio === 0) {
-      <button type="button" class="btn btn-outline-primary" (click)="elegir(p)">Cambiar a este plan</button>
+      <span class="ayuda">Pasas a este plan si cancelas tu membresía o no la renuevas</span>
       } @else {
       <button type="button" class="btn btn-primary" (click)="abrirCompra(p)">
         Pagar con tarjeta
@@ -115,7 +139,7 @@
         </div>
         <label class="acepto">
           <input type="checkbox" [checked]="aceptoTerminos()" (change)="aceptoTerminos.set(!aceptoTerminos())" />
-          He leído y acepto los términos y condiciones (versión 1.0)
+          He leído y acepto los términos y condiciones (versión {{ versionTerminos }})
         </label>
       </div>
 
@@ -147,9 +171,41 @@
   </app-modal>
 
   <div class="aviso-info">
-    <strong>Sobre los límites del plan</strong>
-    <p>Cada plan permite una cantidad de herederos. Si ya tenías más herederos que los que permite tu plan, se conservan, pero no podrás designar nuevos hasta mejorar tu plan. Los planes de pago se pagan con tarjeta a través de Niubiz.</p>
+    <strong>Cómo funciona la membresía</strong>
+    <p>Cada pago cubre <strong>un mes</strong>. Te avisamos por correo y notificación 3 días antes y el día en que vence; puedes renovarla desde 7 días antes, y los días que te quedaban no se pierden. Si no la renuevas, conservas el plan {{ diasGracia }} días más y después pasas al plan Básico. Pasar al Básico <strong>no corta tu acceso ni borra tus herederos</strong>, y no detiene el monitoreo ni la liberación de tu legado: solo no podrás designar más herederos de los que permite. Los planes de pago se pagan con tarjeta a través de Niubiz.</p>
   </div>
+
+  <app-modal titulo="Cancelar membresía" [abierto]="mostrarCancelar()" (cerrar)="mostrarCancelar.set(false)">
+    @if (d.membresia; as m) {
+    <div class="cancelar-membresia">
+      <p>Tu plan <strong>{{ planActual()?.nombre }}</strong> no se renovará.
+        @if (m.estado === 'EN_GRACIA') { Como tu mes pagado ya terminó, pasarás al plan Básico <strong>desde hoy</strong>. }
+        @else { Lo conservas hasta el <strong>{{ m.vence | date:'dd/MM/yyyy' }}</strong> y después pasarás al plan Básico. }
+      </p>
+      <div class="conserva-pierde">
+        <div>
+          <strong>Conservas</strong>
+          <ul>
+            <li>Tu cuenta y tus activos</li>
+            <li>Todos tus herederos ({{ d.uso.beneficiarios }})</li>
+            <li>El monitoreo y la liberación de tu legado</li>
+          </ul>
+        </div>
+        <div>
+          <strong>Pierdes</strong>
+          <ul>
+            <li>Designar más herederos de los que permite el plan Básico ({{ limiteBasico() }})</li>
+          </ul>
+        </div>
+      </div>
+      <p class="ayuda">No se devuelve el mes ya pagado. Puedes reanudarla antes de esa fecha o volver a un plan de pago cuando quieras.</p>
+      <div class="compra-botones">
+        <button type="button" class="btn btn-outline-secondary" (click)="mostrarCancelar.set(false)">Mantener mi plan</button>
+        <button type="button" class="btn btn-danger" [disabled]="ocupado()" (click)="cancelarMembresia()">Sí, cancelar membresía</button>
+      </div>
+    </div>
+    }
+  </app-modal>
 
   <h2 class="subtitulo">Historial de pagos</h2>
   <div class="tarjeta">

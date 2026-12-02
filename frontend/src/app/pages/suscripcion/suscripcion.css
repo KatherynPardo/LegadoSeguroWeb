@@ -205,3 +205,12 @@
 .ruc-buscar .form-control { min-width: 0; }
 .empresa-encontrada { margin: 10px 0 0; padding: 10px 14px; background: var(--bg-exito); color: var(--lg-exito); border-radius: 10px; font-size: var(--fs-sm); }
 .empresa-encontrada.alerta { background: var(--bg-aviso); color: var(--tx-aviso); }
+
+/* Membresía mensual: estado del mes pagado y acciones */
+.estado-membresia { margin: 4px 0 0; font-size: var(--fs-help); font-weight: 600; color: var(--lg-exito); }
+.estado-membresia[data-estado='POR_VENCER'], .estado-membresia[data-estado='EN_GRACIA'] { color: var(--lg-advertencia); }
+.estado-membresia[data-estado='CANCELADA'] { color: var(--lg-error); }
+.acciones-membresia { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.conserva-pierde { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 12px 0; }
+.conserva-pierde ul { margin: 6px 0 0; padding-left: 18px; font-size: var(--fs-help); }
+@media (max-width: 640px) { .conserva-pierde { grid-template-columns: 1fr; } }

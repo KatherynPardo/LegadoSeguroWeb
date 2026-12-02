@@ -163,6 +163,17 @@ export class Admin implements OnInit {
     });
   }
 
+  // Demo de la membresía mensual: cada pulsación adelanta una etapa (vence pronto, vencida, fin de la gracia)
+  adelantarMembresia(): void {
+    if (!this.idDemo) return;
+    this.error.set('');
+    this.mensajeMonitoreo.set('');
+    this.adminService.adelantarMembresia(this.idDemo).subscribe({
+      next: r => { this.mensajeMonitoreo.set(r.mensaje); this.cargar(); },
+      error: err => this.error.set(err.error?.mensaje ?? 'No se pudo adelantar la membresía')
+    });
+  }
+
   adelantarAlerta(a: AlertaInactividad): void {
     this.error.set('');
     this.adminService.adelantarAlerta(a.id).subscribe({
