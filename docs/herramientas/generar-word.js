@@ -53,7 +53,8 @@ function inline(t, base = {}) {
 // ---- Párrafos ----
 const LINEA = '<w:spacing w:before="0" w:after="120" w:line="276" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/>';
 const para = (inner, jc = 'both', extra = '') => `<w:p><w:pPr>${extra}${LINEA}<w:jc w:val="${jc}"/></w:pPr>${inner}</w:p>`;
-const cpara = (inner, jc = 'both', extra = '') => `<w:p><w:pPr>${extra}<w:spacing w:before="0" w:after="40" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="${jc}"/></w:pPr>${inner}</w:p>`;
+// Párrafo de celda y de leyenda: interlineado sencillo y sin espacio extra después (para que las tablas no ocupen de más)
+const cpara = (inner, jc = 'both', extra = '') => `<w:p><w:pPr>${extra}<w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/><w:ind w:left="0" w:firstLine="0"/><w:jc w:val="${jc}"/></w:pPr>${inner}</w:p>`;
 
 // ---- Imágenes ----
 const imagenes = [];
@@ -159,7 +160,9 @@ function bloqueResultado(lineas) {
 
 // Figura estilo APA: "Figura n" en negrita, título en cursiva y la imagen debajo.
 // maxW y maxH son el tamaño máximo en píxeles: dentro de una tabla caben 495 de ancho; fuera de ella, 600.
-function figura(titulo, ruta, maxH = 470, maxW = 495) {
+// MANUAL_ALTO_IMG: alto máximo de las capturas dentro de los procedimientos (por defecto 470 px)
+const ALTO_IMG = Number(process.env.MANUAL_ALTO_IMG) || 470;
+function figura(titulo, ruta, maxH = ALTO_IMG, maxW = 495) {
   const n = ++nFig, f = RAIZ + ruta;
   const keep = '<w:keepNext/>';
   let x = cpara(run('Figura ' + n, { b: true, sz: 18 }), 'left', keep) + cpara(run(titulo, { i: true, sz: 18 }), 'left', keep);

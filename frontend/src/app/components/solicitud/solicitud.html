@@ -52,7 +52,11 @@
     @if (abiertas()[c.id]; as contenido) {
     <p class="indicacion carta">{{ contenido }}</p>
     } @else {
-    <span class="tipo">Recibieron una parte: {{ c.herederos.join(', ') }}. Junten {{ c.minimo }} y escríbanlas aquí; se abre en este navegador.</span>
+    <span class="tipo">
+      Esta caja se abre con <strong>{{ c.minimo }} partes</strong> de la llave. {{ solicitud().benefactor ?? 'El titular' }} le entregó una parte a cada uno: {{ c.herederos.join(', ') }}.
+      Pónganse de acuerdo (en persona, por llamada o por mensaje) y que <strong>una sola persona escriba aquí todas las partes que juntaron</strong>, incluida la suya.
+      La caja se abre solo en este navegador: LegadoSeguro nunca guarda las partes, por eso ni el sistema puede ver lo que hay dentro. Después pueden compartir el contenido entre ustedes.
+    </span>
     @for (i of indices(c.minimo); track i) {
     <input class="parte-llave" [attr.aria-label]="'Parte ' + (i + 1)" [placeholder]="'Parte ' + (i + 1) + ' (LS1-...)'" autocomplete="off"
            [value]="codigos(c.id)[i] ?? ''" (input)="escribirParte(c.id, i, $any($event.target).value)" />
@@ -74,7 +78,7 @@
     }
   </div>
   @if (solicitud().objetado) {
-  <div class="resultado aviso-obj"><strong>Tienes una objeción abierta</strong><span>El propietario la revisará antes de liberar el legado.</span></div>
+  <div class="resultado aviso-obj"><strong>Tienes una objeción abierta</strong><span>El propietario la revisará antes de liberar el legado; si no puede hacerlo, la revisa el administrador.</span></div>
   }
   <div class="botones">
     <button type="button" class="btn-objecion" (click)="abrirObjecion()">Presentar objeción</button>
@@ -173,7 +177,7 @@
 
   @if (error()) { <p class="error">{{ error() }}</p> }
   @if (solicitud().objetado) {
-  <div class="resultado aviso-obj"><strong>Tienes una objeción abierta</strong><span>No podrás confirmar hasta que el propietario la resuelva.</span></div>
+  <div class="resultado aviso-obj"><strong>Tienes una objeción abierta</strong><span>No podrás confirmar hasta que el propietario (o, si no puede, el administrador) la resuelva.</span></div>
   }
 
   <div class="botones">

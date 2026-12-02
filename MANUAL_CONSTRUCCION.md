@@ -152,15 +152,11 @@ Las 24 tablas originales se crearon en la primera migración; las otras 9 se agr
 
 ![Usuarios y seguridad: roles, tokens de recuperación y códigos de verificación](docs/capturas/2-1_er_seguridad.png)
 
-![Usuarios y seguridad: actividad de ingreso y auditoría](docs/capturas/2-1_er_actividad.png)
-
 **Activos y herederos.** Cada activo tiene un tipo, puede estar en una entidad financiera y guarda el historial de sus montos; la tarjeta tiene un detalle propio. Los herederos se asignan a los activos por medio de una tabla intermedia.
 
 ![Activos digitales y sus tablas de apoyo](docs/capturas/2-1_er_activos.png)
 
 ![Herederos y su asignación a los activos](docs/capturas/2-1_er_herederos.png)
-
-![Documentos que se piden a cada heredero](docs/capturas/2-1_er_documentos.png)
 
 **Regla y proceso de liberación.** La regla del propietario genera alertas de inactividad y, si se cumple, un proceso de liberación con sus activos, confirmaciones, verificación de identidad, objeciones y entrega.
 
@@ -170,17 +166,11 @@ Las 24 tablas originales se crearon en la primera migración; las otras 9 se agr
 
 ![Proceso de liberación: verificación, objeciones y entrega](docs/capturas/2-1_er_proceso2.png)
 
-![Proceso de liberación: validador externo](docs/capturas/2-1_er_validacion.png)
-
-**Orientación legal, notificaciones, planes y pagos.**
-
-![Orientación legal y notificaciones](docs/capturas/2-1_er_legal.png)
-
-![Planes, suscripciones y pagos](docs/capturas/2-1_er_suscripcion.png)
+**Orientación legal, notificaciones, planes y pagos.** Para no alargar el manual, aquí se muestran los seis diagramas del flujo principal; las tablas de actividad y auditoría, documentos de los herederos, validador externo, orientación legal, notificaciones y suscripciones se describen campo por campo en el diccionario de datos (2.2), y sus diagramas están en `docs/capturas/`.
 
 ### 2.2 Diccionario de datos
 
-El diccionario describe cada campo de cada tabla: su tipo, si es llave primaria o foránea, sus restricciones y su significado. Se genera desde la base real: si cambia la base de datos, se ejecuta `npm run diccionario` en la carpeta `backend` y esta sección se reescribe.
+El diccionario describe cada campo de cada tabla: su tipo, si es llave primaria o foránea, sus restricciones y su significado. En este manual se muestra en forma compacta: la llave y las restricciones van en una sola columna, y en los identificadores y las referencias a otra tabla la descripción se omite (—) porque la fila ya lo dice; la versión completa está en `DOCUMENTACION_SISTEMA.md`. Se genera desde la base real: si cambia la base de datos, se ejecuta `npm run diccionario` en la carpeta `backend` y esta sección se reescribe.
 
 
 **Generado automáticamente desde la base de datos el 13/11/2026** · 33 tablas.
@@ -189,92 +179,92 @@ El diccionario describe cada campo de cada tabla: su tipo, si es llave primaria 
 
 Cada ingreso o registro de un usuario, con la IP. El monitoreo de inactividad lee esta tabla.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_actividad | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| fecha_actividad | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del evento. |
-| tipo_evento | VARCHAR(50) | — | NOT NULL | Tipo de evento (INICIO_SESION, REGISTRO...). |
-| ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_actividad | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| fecha_actividad | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del evento. |
+| tipo_evento | VARCHAR(50) | Obligatorio | Tipo de evento (INICIO_SESION, REGISTRO...). |
+| ip_origen | VARCHAR(45) | Opcional | Dirección IP desde la que se hizo la acción. |
 
 #### activo_beneficiario
 
 Qué heredero recibe cada activo y con qué prioridad (relación muchos a muchos).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_activo | INT | PK, FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| id_beneficiario | INT | PK, FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| prioridad | INT | — | NOT NULL; Por defecto 1 | Orden de prioridad del heredero en el activo. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_activo | INT | PK, FK → activo_digital, Obligatorio | — |
+| id_beneficiario | INT | PK, FK → beneficiario, Obligatorio | — |
+| prioridad | INT | Obligatorio, por defecto 1 | Orden de prioridad del heredero en el activo. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 #### activo_digital
 
 Cada activo digital del propietario: cuenta, correo, red social, cuenta bancaria, etc.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_activo | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| id_tipo | INT | FK → tipo_activo | NOT NULL | Referencia a tipo_activo. |
-| nombre | VARCHAR(150) | — | NOT NULL | Nombre. |
-| descripcion | TEXT | — | Puede ser vacío | Texto descriptivo (en activo_digital va cifrado). |
-| ubicacion_referencia | VARCHAR(200) | — | Puede ser vacío | Referencia de dónde está el activo. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
-| id_entidad | INT | FK → entidad_financiera | Puede ser vacío | Referencia a entidad_financiera. |
-| moneda | VARCHAR(3) | — | Puede ser vacío; CHECK (((moneda)= ANY ((ARRAY['PEN', 'USD'])[]))) | PEN (soles) o USD (dólares). |
-| monto | NUMERIC(14,2) | — | Puede ser vacío; CHECK ((monto >= (0))) | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
-| registrar_monto | BOOLEAN | — | NOT NULL; Por defecto false | Si el usuario decidió registrar el monto del activo. |
-| monto_cifrado | TEXT | — | Puede ser vacío | Monto cifrado con AES-256. |
-| indicaciones_cifradas | TEXT | — | Puede ser vacío | — |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_activo | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| id_tipo | INT | FK → tipo_activo, Obligatorio | — |
+| nombre | VARCHAR(150) | Obligatorio | Nombre. |
+| descripcion | TEXT | Opcional | Texto descriptivo (en activo_digital va cifrado). |
+| ubicacion_referencia | VARCHAR(200) | Opcional | Referencia de dónde está el activo. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| fecha_registro | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
+| id_entidad | INT | FK → entidad_financiera, Opcional | — |
+| moneda | VARCHAR(3) | Opcional, CHECK (((moneda)= ANY ((ARRAY['PEN', 'USD'])[]))) | PEN (soles) o USD (dólares). |
+| monto | NUMERIC(14,2) | Opcional, CHECK ((monto >= (0))) | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
+| registrar_monto | BOOLEAN | Obligatorio, por defecto false | Si el usuario decidió registrar el monto del activo. |
+| monto_cifrado | TEXT | Opcional | Monto cifrado con AES-256. |
+| indicaciones_cifradas | TEXT | Opcional | — |
 
 #### alerta_inactividad
 
 
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_alerta | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| id_regla | INT | FK → regla_liberacion | NOT NULL | Referencia a regla_liberacion. |
-| fecha_alerta | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | — |
-| fecha_limite | TIMESTAMPTZ | — | NOT NULL | — |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ENVIADA'; CHECK (((estado)= ANY ((ARRAY['ENVIADA', 'RESUELTA', 'VENCIDA'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| token_hash | VARCHAR(64) | — | Puede ser vacío | Token cifrado. |
-| fecha_token | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_alerta | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| id_regla | INT | FK → regla_liberacion, Obligatorio | — |
+| fecha_alerta | TIMESTAMPTZ | Obligatorio, por defecto now() | — |
+| fecha_limite | TIMESTAMPTZ | Obligatorio | — |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ENVIADA', CHECK (((estado)= ANY ((ARRAY['ENVIADA', 'RESUELTA', 'VENCIDA'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| token_hash | VARCHAR(64) | Opcional | Token cifrado. |
+| fecha_token | TIMESTAMPTZ | Opcional | Fecha y hora en que se usó el enlace de "sigo aquí" (vacío = sin usar). |
 
 #### auditoria
 
 Registro de acciones importantes: quién, qué, cuándo y desde qué IP.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_auditoria | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| fecha | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del hecho. |
-| accion | VARCHAR(100) | — | NOT NULL | Acción realizada. |
-| entidad | VARCHAR(100) | — | Puede ser vacío | Tabla o entidad afectada. |
-| id_entidad | INT | — | Puede ser vacío | — |
-| descripcion | VARCHAR(300) | — | Puede ser vacío | Texto descriptivo (en activo_digital va cifrado). |
-| ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_auditoria | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Opcional | — |
+| fecha | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del hecho. |
+| accion | VARCHAR(100) | Obligatorio | Acción realizada. |
+| entidad | VARCHAR(100) | Opcional | Tabla o entidad afectada. |
+| id_entidad | INT | Opcional | — |
+| descripcion | VARCHAR(300) | Opcional | Texto descriptivo (en activo_digital va cifrado). |
+| ip_origen | VARCHAR(45) | Opcional | Dirección IP desde la que se hizo la acción. |
 
 #### beneficiario
 
 Herederos designados por cada propietario.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_beneficiario | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario_propietario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| nombres | VARCHAR(100) | — | NOT NULL | Nombres de la persona. |
-| apellidos | VARCHAR(100) | — | NOT NULL | Apellidos de la persona. |
-| dni | VARCHAR(15) | — | NOT NULL | Documento de identidad (8 dígitos). |
-| correo | VARCHAR(150) | — | NOT NULL | Correo electrónico. |
-| telefono | VARCHAR(20) | — | Puede ser vacío | Teléfono de contacto (9 dígitos). |
-| parentesco | VARCHAR(50) | — | Puede ser vacío | Relación con el propietario. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| correo_verificado | BOOLEAN | — | NOT NULL; Por defecto false | false = pendiente de validar; pasa a true con el código del propietario o al validar el DNI en un proceso. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_beneficiario | INT | PK, Autonumérico | — |
+| id_usuario_propietario | INT | FK → usuario, Obligatorio | — |
+| nombres | VARCHAR(100) | Obligatorio | Nombres de la persona. |
+| apellidos | VARCHAR(100) | Obligatorio | Apellidos de la persona. |
+| dni | VARCHAR(15) | Obligatorio | Documento de identidad (8 dígitos). |
+| correo | VARCHAR(150) | Obligatorio | Correo electrónico. |
+| telefono | VARCHAR(20) | Opcional | Teléfono de contacto (9 dígitos). |
+| parentesco | VARCHAR(50) | Opcional | Relación con el propietario. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| correo_verificado | BOOLEAN | Obligatorio, por defecto false | false = pendiente de validar; pasa a true con el código del propietario o al validar el DNI en un proceso. |
 
 Valores únicos adicionales: (id_usuario_propietario, dni) WHERE ((estado)::text = 'ACTIVO'::text).
 
@@ -282,70 +272,70 @@ Valores únicos adicionales: (id_usuario_propietario, dni) WHERE ((estado)::text
 
 Cajas con llave compartida (M7): secreto cifrado en el navegador del propietario; el servidor no tiene la llave.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_caja | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| titulo | VARCHAR(100) | — | NOT NULL | Título. |
-| contenido | TEXT | — | NOT NULL | Texto completo. |
-| iv | VARCHAR(32) | — | NOT NULL | Vector de inicio de AES-GCM (base64). |
-| minimo_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes necesarias para abrir la caja (k). |
-| total_partes | INT | — | NOT NULL; CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes repartidas (N). |
-| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_caja | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| titulo | VARCHAR(100) | Obligatorio | Título. |
+| contenido | TEXT | Obligatorio | Texto completo. |
+| iv | VARCHAR(32) | Obligatorio | Vector de inicio de AES-GCM (base64). |
+| minimo_partes | INT | Obligatorio, CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes necesarias para abrir la caja (k). |
+| total_partes | INT | Obligatorio, CHECK (((minimo_partes >= 2) AND (minimo_partes <= total_partes) AND (total_partes <= 10))) | Partes repartidas (N). |
+| fecha_registro | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
 
 
 #### codigo_verificacion
 
 Códigos de 6 dígitos enviados por correo (registro, herederos, recuperación y portal).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_codigo | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| proposito | VARCHAR(30) | — | NOT NULL | Para qué es el código (REGISTRO, HEREDERO, RECUPERACION o PORTAL). |
-| destino | VARCHAR(150) | — | NOT NULL | Correo al que se envió el código. |
-| id_usuario | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| codigo_hash | VARCHAR(255) | — | NOT NULL | Código de 6 dígitos cifrado. |
-| fecha_creacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
-| fecha_expiracion | TIMESTAMPTZ | — | NOT NULL | Fecha y hora en que vence. |
-| intentos | INT | — | NOT NULL; Por defecto 0 | Intentos fallidos (máximo 5). |
-| usado | BOOLEAN | — | NOT NULL; Por defecto false | Si ya se usó o se reemplazó. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_codigo | INT | PK, Autonumérico | — |
+| proposito | VARCHAR(30) | Obligatorio | Para qué es el código (REGISTRO, HEREDERO, RECUPERACION o PORTAL). |
+| destino | VARCHAR(150) | Obligatorio | Correo al que se envió el código. |
+| id_usuario | INT | FK → usuario, Opcional | — |
+| codigo_hash | VARCHAR(255) | Obligatorio | Código de 6 dígitos cifrado. |
+| fecha_creacion | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
+| fecha_expiracion | TIMESTAMPTZ | Obligatorio | Fecha y hora en que vence. |
+| intentos | INT | Obligatorio, por defecto 0 | Intentos fallidos (máximo 5). |
+| usado | BOOLEAN | Obligatorio, por defecto false | Si ya se usó o se reemplazó. |
 
 #### confirmacion_beneficiario
 
 Respuesta de cada heredero a la solicitud de confirmación de un proceso.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_confirmacion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_activo | INT | FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| id_beneficiario | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| resultado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | Resultado de la acción. |
-| fecha | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora del hecho. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_confirmacion | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Obligatorio | — |
+| id_activo | INT | FK → activo_digital, Obligatorio | — |
+| id_beneficiario | INT | FK → beneficiario, Obligatorio | — |
+| resultado | VARCHAR(20) | Obligatorio, por defecto 'PENDIENTE' | Resultado de la acción. |
+| fecha | TIMESTAMPTZ | Opcional | Fecha y hora del hecho. |
 
 #### detalle_tarjeta
 
 
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_activo | INT | PK, FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| ultimos4 | VARCHAR(4) | — | NOT NULL; CHECK (((ultimos4)~ '^[0-9]{4}$')) | — |
-| dia_pago | INT2 | — | Puede ser vacío; CHECK (((dia_pago >= 1) AND (dia_pago <= 31))) | — |
-| dia_cierre | INT2 | — | Puede ser vacío; CHECK (((dia_cierre >= 1) AND (dia_cierre <= 31))) | — |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_activo | INT | PK, FK → activo_digital, Obligatorio | — |
+| ultimos4 | VARCHAR(4) | Obligatorio, CHECK (((ultimos4)~ '^[0-9]{4}$')) | — |
+| dia_pago | INT2 | Opcional, CHECK (((dia_pago >= 1) AND (dia_pago <= 31))) | — |
+| dia_cierre | INT2 | Opcional, CHECK (((dia_cierre >= 1) AND (dia_cierre <= 31))) | — |
 
 #### documento_heredero
 
 Checklist de cada heredero: qué documento, en qué estado y dónde está el original.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_documento | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_beneficiario | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| id_requisito | INT | FK → requisito_documental | NOT NULL | Referencia a requisito_documental. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE'; CHECK (((estado)= ANY ((ARRAY['PENDIENTE', 'ENTREGADO'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| ubicacion | VARCHAR(200) | — | Puede ser vacío | Dónde está el original del documento (nota del propietario). |
-| fecha_entrega | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora en que se marcó como entregado. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_documento | INT | PK, Autonumérico | — |
+| id_beneficiario | INT | FK → beneficiario, Obligatorio | — |
+| id_requisito | INT | FK → requisito_documental, Obligatorio | — |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'PENDIENTE', CHECK (((estado)= ANY ((ARRAY['PENDIENTE', 'ENTREGADO'])[]))) | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| ubicacion | VARCHAR(200) | Opcional | Dónde está el original del documento (nota del propietario). |
+| fecha_entrega | TIMESTAMPTZ | Opcional | Fecha y hora en que se marcó como entregado. |
 
 Valores únicos adicionales: (id_beneficiario, id_requisito).
 
@@ -353,12 +343,12 @@ Valores únicos adicionales: (id_beneficiario, id_requisito).
 
 Catálogo de bancos; los de fábrica son de todos y los creados por un usuario, solo suyos.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_entidad | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario_creador | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| nombre | VARCHAR(100) | — | NOT NULL | Nombre. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_entidad | INT | PK, Autonumérico | — |
+| id_usuario_creador | INT | FK → usuario, Opcional | — |
+| nombre | VARCHAR(100) | Obligatorio | Nombre. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 Valores únicos adicionales: (lower((nombre)::text)).
 
@@ -366,223 +356,223 @@ Valores únicos adicionales: (lower((nombre)::text)).
 
 Entrega de cada activo a su heredero, con el acceso autorizado.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_entrega | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_activo | INT | FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| id_beneficiario | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| token_acceso_hash | VARCHAR(255) | — | NOT NULL | Token de acceso cifrado. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'AUTORIZADA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| fecha_autorizacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora en que se autorizó el acceso. |
-| fecha_acceso | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora del primer acceso. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_entrega | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Obligatorio | — |
+| id_activo | INT | FK → activo_digital, Obligatorio | — |
+| id_beneficiario | INT | FK → beneficiario, Obligatorio | — |
+| token_acceso_hash | VARCHAR(255) | Obligatorio | Token de acceso cifrado. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'AUTORIZADA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| fecha_autorizacion | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora en que se autorizó el acceso. |
+| fecha_acceso | TIMESTAMPTZ | Opcional | Fecha y hora del primer acceso. |
 
 #### guia_legal
 
 Textos de orientación legal para guiar a los herederos.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_guia | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| tema | VARCHAR(150) | — | NOT NULL | Tema de la guía. |
-| contenido | TEXT | — | NOT NULL | Texto completo. |
-| version | INT | — | NOT NULL; Por defecto 1 | Número de versión. |
-| fecha_actualizacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de la última actualización. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_guia | INT | PK, Autonumérico | — |
+| tema | VARCHAR(150) | Obligatorio | Tema de la guía. |
+| contenido | TEXT | Obligatorio | Texto completo. |
+| version | INT | Obligatorio, por defecto 1 | Número de versión. |
+| fecha_actualizacion | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de la última actualización. |
 
 #### historial_monto
 
 Cada cambio de monto de un activo, con fecha, usuario e IP.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_historial | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_activo | INT | FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| monto | NUMERIC(14,2) | — | Puede ser vacío | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
-| moneda | VARCHAR(3) | — | NOT NULL | PEN (soles) o USD (dólares). |
-| fecha | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del hecho. |
-| id_usuario | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| ip_origen | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se hizo la acción. |
-| monto_cifrado | TEXT | — | Puede ser vacío | Monto cifrado con AES-256. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_historial | INT | PK, Autonumérico | — |
+| id_activo | INT | FK → activo_digital, Obligatorio | — |
+| monto | NUMERIC(14,2) | Opcional | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
+| moneda | VARCHAR(3) | Obligatorio | PEN (soles) o USD (dólares). |
+| fecha | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del hecho. |
+| id_usuario | INT | FK → usuario, Opcional | — |
+| ip_origen | VARCHAR(45) | Opcional | Dirección IP desde la que se hizo la acción. |
+| monto_cifrado | TEXT | Opcional | Monto cifrado con AES-256. |
 
 #### mensaje_postumo
 
 Mensajes póstumos (M8): carta o audio del propietario, cifrados; se entregan al liberarse el legado.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_mensaje | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| id_beneficiario | INT | FK → beneficiario | Puede ser vacío | Referencia a beneficiario. |
-| tipo | VARCHAR(10) | — | NOT NULL; CHECK (((tipo)= ANY ((ARRAY['TEXTO', 'AUDIO'])[]))) | Tipo (FREE o PREMIUM en los planes). |
-| titulo | VARCHAR(100) | — | NOT NULL | Título. |
-| contenido_cifrado | TEXT | — | NOT NULL | Carta o audio cifrados con AES-256-GCM. |
-| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_mensaje | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| id_beneficiario | INT | FK → beneficiario, Opcional | — |
+| tipo | VARCHAR(10) | Obligatorio, CHECK (((tipo)= ANY ((ARRAY['TEXTO', 'AUDIO'])[]))) | Tipo (FREE o PREMIUM en los planes). |
+| titulo | VARCHAR(100) | Obligatorio | Título. |
+| contenido_cifrado | TEXT | Obligatorio | Carta o audio cifrados con AES-256-GCM. |
+| fecha_registro | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
 
 
 #### notificacion
 
 Mensajes enviados a propietarios o herederos durante un proceso.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_notificacion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | Puede ser vacío | Referencia a proceso_liberacion. |
-| id_usuario_destinatario | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| id_beneficiario_destinatario | INT | FK → beneficiario | Puede ser vacío | Referencia a beneficiario. |
-| canal | VARCHAR(20) | — | NOT NULL | Canal de envío (correo, SMS, llamada...). |
-| asunto | VARCHAR(150) | — | Puede ser vacío | Asunto del mensaje. |
-| mensaje | VARCHAR(500) | — | NOT NULL | Contenido del mensaje. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ENVIADA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| fecha_envio | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de envío. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_notificacion | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Opcional | — |
+| id_usuario_destinatario | INT | FK → usuario, Opcional | — |
+| id_beneficiario_destinatario | INT | FK → beneficiario, Opcional | — |
+| canal | VARCHAR(20) | Obligatorio | Canal de envío (correo, SMS, llamada...). |
+| asunto | VARCHAR(150) | Opcional | Asunto del mensaje. |
+| mensaje | VARCHAR(500) | Obligatorio | Contenido del mensaje. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ENVIADA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| fecha_envio | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de envío. |
 
 #### objecion
 
 Objeciones presentadas durante un proceso (por un heredero o por el propietario).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_objecion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_beneficiario | INT | FK → beneficiario | Puede ser vacío | Referencia a beneficiario. |
-| id_usuario | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| motivo | VARCHAR(300) | — | NOT NULL | Motivo o razón. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ABIERTA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| fecha | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del hecho. |
-| fecha_resolucion | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de resolución. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_objecion | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Obligatorio | — |
+| id_beneficiario | INT | FK → beneficiario, Opcional | — |
+| id_usuario | INT | FK → usuario, Opcional | — |
+| motivo | VARCHAR(300) | Obligatorio | Motivo o razón. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ABIERTA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| fecha | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del hecho. |
+| fecha_resolucion | TIMESTAMPTZ | Opcional | Fecha y hora de resolución. |
 
 #### orientacion_legal_generada
 
 Qué guía legal se entregó por cada activo en un proceso.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_orientacion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_activo | INT | FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| id_guia | INT | FK → guia_legal | NOT NULL | Referencia a guia_legal. |
-| entidad_referencial | VARCHAR(150) | — | Puede ser vacío | Entidad a la que acudir. |
-| fecha_generacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de generación. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_orientacion | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Obligatorio | — |
+| id_activo | INT | FK → activo_digital, Obligatorio | — |
+| id_guia | INT | FK → guia_legal, Obligatorio | — |
+| entidad_referencial | VARCHAR(150) | Opcional | Entidad a la que acudir. |
+| fecha_generacion | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de generación. |
 
 #### pago
 
 Pagos de las suscripciones con Niubiz (ver el procedimiento 8.4).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_pago | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_suscripcion | INT | FK → suscripcion | NOT NULL | Referencia a suscripcion. |
-| monto | NUMERIC(10,2) | — | NOT NULL | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
-| fecha_pago | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del pago. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'COMPLETADO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| referencia_pago_externa | VARCHAR(100) | — | Puede ser vacío | Código de operación de la pasarela de pago (Niubiz). |
-| numero_pedido | INT | — | Único | Número de pedido enviado a Niubiz (único, numérico, máximo 9 dígitos). |
-| id_transaccion | VARCHAR(30) | — | Puede ser vacío | Identificador único de la transacción en Niubiz. |
-| tarjeta_enmascarada | VARCHAR(25) | — | Puede ser vacío | Tarjeta con solo el inicio y los 4 últimos dígitos. |
-| codigo_accion | VARCHAR(5) | — | Puede ser vacío | Código de acción de Niubiz (000 = aprobado). |
-| descripcion_accion | VARCHAR(200) | — | Puede ser vacío | Descripción del código de acción o motivo por el que el pago quedó en revisión. |
-| codigo_autorizacion | VARCHAR(12) | — | Puede ser vacío | Código de autorización que devuelve Niubiz cuando aprueba el pago. |
-| eci | VARCHAR(3) | — | Puede ser vacío | Indicador de comercio electrónico (ECI) de la autenticación 3D Secure. |
-| marca | VARCHAR(20) | — | Puede ser vacío | Marca de la tarjeta (VISA, MASTERCARD...). |
-| fecha_transaccion | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de la transacción según Niubiz. |
-| tipo_comprobante | VARCHAR(8) | — | NOT NULL; Por defecto 'BOLETA'; BOLETA o FACTURA | Tipo de comprobante que se emite. |
-| serie | VARCHAR(4) | — | Puede ser vacío | Serie del comprobante (B001 para boletas, F001 para facturas). |
-| numero_comprobante | INT | — | Puede ser vacío | Número correlativo del comprobante dentro de su serie. |
-| ruc_cliente | VARCHAR(11) | — | Puede ser vacío; obligatorio en facturas | RUC del cliente (solo en facturas). |
-| razon_social | VARCHAR(150) | — | Puede ser vacío; obligatorio en facturas | Razón social del cliente (solo en facturas). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_pago | INT | PK, Autonumérico | — |
+| id_suscripcion | INT | FK → suscripcion, Obligatorio | — |
+| monto | NUMERIC(10,2) | Obligatorio | Monto sin cifrar (queda vacío: el monto va en monto_cifrado). |
+| fecha_pago | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del pago. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'COMPLETADO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| referencia_pago_externa | VARCHAR(100) | Opcional | Código de operación de la pasarela de pago (Niubiz). |
+| numero_pedido | INT | Único | Número de pedido enviado a Niubiz (único, numérico, máximo 9 dígitos). |
+| id_transaccion | VARCHAR(30) | Opcional | Identificador único de la transacción en Niubiz. |
+| tarjeta_enmascarada | VARCHAR(25) | Opcional | Tarjeta con solo el inicio y los 4 últimos dígitos. |
+| codigo_accion | VARCHAR(5) | Opcional | Código de acción de Niubiz (000 = aprobado). |
+| descripcion_accion | VARCHAR(200) | Opcional | Descripción del código de acción o motivo por el que el pago quedó en revisión. |
+| codigo_autorizacion | VARCHAR(12) | Opcional | Código de autorización que devuelve Niubiz cuando aprueba el pago. |
+| eci | VARCHAR(3) | Opcional | Indicador de comercio electrónico (ECI) de la autenticación 3D Secure. |
+| marca | VARCHAR(20) | Opcional | Marca de la tarjeta (VISA, MASTERCARD...). |
+| fecha_transaccion | TIMESTAMPTZ | Opcional | Fecha y hora de la transacción según Niubiz. |
+| tipo_comprobante | VARCHAR(8) | Obligatorio, por defecto 'BOLETA', BOLETA o FACTURA | Tipo de comprobante que se emite. |
+| serie | VARCHAR(4) | Opcional | Serie del comprobante (B001 para boletas, F001 para facturas). |
+| numero_comprobante | INT | Opcional | Número correlativo del comprobante dentro de su serie. |
+| ruc_cliente | VARCHAR(11) | Opcional, obligatorio en facturas | RUC del cliente (solo en facturas). |
+| razon_social | VARCHAR(150) | Opcional, obligatorio en facturas | Razón social del cliente (solo en facturas). |
 
 #### parte_llave
 
 Huella SHA-256 de la parte de la llave que recibió cada heredero (la parte no se guarda).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_caja | INT | PK, FK → caja_cifrada | NOT NULL | Referencia a caja_cifrada. |
-| id_beneficiario | INT | PK, FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| huella | VARCHAR(64) | — | NOT NULL | SHA-256 de la parte: permite reconocerla sin guardarla. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_caja | INT | PK, FK → caja_cifrada, Obligatorio | — |
+| id_beneficiario | INT | PK, FK → beneficiario, Obligatorio | — |
+| huella | VARCHAR(64) | Obligatorio | SHA-256 de la parte: permite reconocerla sin guardarla. |
 
 
 #### plan
 
 Planes de suscripción (Básico gratuito y planes de pago, administrados desde el panel) y su límite de herederos.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_plan | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| nombre | VARCHAR(50) | — | NOT NULL | Nombre. |
-| tipo | VARCHAR(20) | — | NOT NULL | Tipo (FREE o PREMIUM en los planes). |
-| precio | NUMERIC(10,2) | — | NOT NULL; Por defecto 0 | Precio mensual en soles. |
-| descripcion | VARCHAR(300) | — | Puede ser vacío | Texto descriptivo (en activo_digital va cifrado). |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| limite_herederos | INT | — | Puede ser vacío | Máximo de herederos del plan (vacío = ilimitado). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_plan | INT | PK, Autonumérico | — |
+| nombre | VARCHAR(50) | Obligatorio | Nombre. |
+| tipo | VARCHAR(20) | Obligatorio | Tipo (FREE o PREMIUM en los planes). |
+| precio | NUMERIC(10,2) | Obligatorio, por defecto 0 | Precio mensual en soles. |
+| descripcion | VARCHAR(300) | Opcional | Texto descriptivo (en activo_digital va cifrado). |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| limite_herederos | INT | Opcional | Máximo de herederos del plan (vacío = ilimitado). |
 
 #### proceso_activo
 
 Activos que entran a un proceso de liberación.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_proceso | INT | PK, FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_activo | INT | PK, FK → activo_digital | NOT NULL | Referencia a activo_digital. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_proceso | INT | PK, FK → proceso_liberacion, Obligatorio | — |
+| id_activo | INT | PK, FK → activo_digital, Obligatorio | — |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'PENDIENTE' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 #### proceso_liberacion
 
 Cada proceso de entrega del legado, desde que se detecta hasta que termina.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_proceso | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario_propietario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| id_regla | INT | FK → regla_liberacion | NOT NULL | Referencia a regla_liberacion. |
-| id_reporte_origen | INT | FK → reporte_fallecimiento | Puede ser vacío | Referencia a reporte_fallecimiento. |
-| fecha_inicio | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de inicio. |
-| fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de fin (vacío = sigue abierto). |
-| estado | VARCHAR(30) | — | NOT NULL; Por defecto 'DETECTADO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| motivo | VARCHAR(200) | — | Puede ser vacío | Motivo o razón. |
-| fecha_espera | TIMESTAMPTZ | — | Puede ser vacío | — |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_proceso | INT | PK, Autonumérico | — |
+| id_usuario_propietario | INT | FK → usuario, Obligatorio | — |
+| id_regla | INT | FK → regla_liberacion, Obligatorio | — |
+| id_reporte_origen | INT | FK → reporte_fallecimiento, Opcional | — |
+| fecha_inicio | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de inicio. |
+| fecha_fin | TIMESTAMPTZ | Opcional | Fecha y hora de fin (vacío = sigue abierto). |
+| estado | VARCHAR(30) | Obligatorio, por defecto 'DETECTADO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| motivo | VARCHAR(200) | Opcional | Motivo o razón. |
+| fecha_espera | TIMESTAMPTZ | Opcional | — |
 
 #### regla_liberacion
 
 Cuándo y cómo se libera el legado: días de inactividad, confirmaciones y espera.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_regla | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| dias_inactividad | INT | — | NOT NULL; CHECK (((dias_inactividad >= 7) AND (dias_inactividad <= 3650))) | Días sin actividad antes de iniciar el proceso (7 a 3650). |
-| min_confirmaciones | INT | — | NOT NULL; Por defecto 1 | Herederos que deben confirmar como mínimo. |
-| dias_periodo_espera | INT | — | NOT NULL | Días de espera final antes de liberar. |
-| requiere_validador | BOOLEAN | — | NOT NULL; Por defecto false | Si se exige validador externo para activos financieros. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| dias_gracia | INT | — | NOT NULL; Por defecto 7; CHECK (((dias_gracia >= 1) AND (dias_gracia <= 60))) | — |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_regla | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| dias_inactividad | INT | Obligatorio, CHECK (((dias_inactividad >= 7) AND (dias_inactividad <= 3650))) | Días sin actividad antes de iniciar el proceso (7 a 3650). |
+| min_confirmaciones | INT | Obligatorio, por defecto 1 | Herederos que deben confirmar como mínimo. |
+| dias_periodo_espera | INT | Obligatorio | Días de espera final antes de liberar. |
+| requiere_validador | BOOLEAN | Obligatorio, por defecto false | Si se exige validador externo para activos financieros. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVA' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| dias_gracia | INT | Obligatorio, por defecto 7, CHECK (((dias_gracia >= 1) AND (dias_gracia <= 60))) | — |
 
 #### reporte_fallecimiento
 
 Aviso de fallecimiento hecho por un beneficiario (segundo disparador del proceso).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_reporte | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_beneficiario_reportante | INT | FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| id_usuario_revisor | INT | FK → usuario | Puede ser vacío | Referencia a usuario. |
-| fecha_reporte | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora del reporte. |
-| documentacion_adjunta | VARCHAR(300) | — | Puede ser vacío | Número del acta o certificado de defunción declarado. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | PENDIENTE, APROBADO o RECHAZADO. |
-| fecha_revision | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora de la revisión. |
-| fecha_fallecimiento | DATE | — | Puede ser vacío | Fecha de fallecimiento declarada por el heredero (migración 028). |
-| observacion | VARCHAR(300) | — | Puede ser vacío | Motivo del rechazo escrito por el administrador (migración 028). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_reporte | INT | PK, Autonumérico | — |
+| id_beneficiario_reportante | INT | FK → beneficiario, Obligatorio | — |
+| id_usuario_revisor | INT | FK → usuario, Opcional | — |
+| fecha_reporte | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora del reporte. |
+| documentacion_adjunta | VARCHAR(300) | Opcional | Número del acta o certificado de defunción declarado. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'PENDIENTE' | PENDIENTE, APROBADO o RECHAZADO. |
+| fecha_revision | TIMESTAMPTZ | Opcional | Fecha y hora de la revisión. |
+| fecha_fallecimiento | DATE | Opcional | Fecha de fallecimiento declarada por el heredero (migración 028). |
+| observacion | VARCHAR(300) | Opcional | Motivo del rechazo escrito por el administrador (migración 028). |
 
 #### requisito_documental
 
 Catálogo de documentos que debe reunir un heredero (lo mantiene el administrador).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_requisito | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| nombre | VARCHAR(150) | — | NOT NULL | Nombre. |
-| descripcion | VARCHAR(300) | — | Puede ser vacío | Texto descriptivo (en activo_digital va cifrado). |
-| obligatorio | BOOLEAN | — | NOT NULL; Por defecto false | Si el documento se asigna a todos los herederos. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_requisito | INT | PK, Autonumérico | — |
+| nombre | VARCHAR(150) | Obligatorio | Nombre. |
+| descripcion | VARCHAR(300) | Opcional | Texto descriptivo (en activo_digital va cifrado). |
+| obligatorio | BOOLEAN | Obligatorio, por defecto false | Si el documento se asigna a todos los herederos. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 Valores únicos adicionales: (lower((nombre)::text)).
 
@@ -590,139 +580,139 @@ Valores únicos adicionales: (lower((nombre)::text)).
 
 
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_requisito | INT | PK, FK → requisito_documental | NOT NULL | Referencia a requisito_documental. |
-| id_tipo | INT | PK, FK → tipo_activo | NOT NULL | Referencia a tipo_activo. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_requisito | INT | PK, FK → requisito_documental, Obligatorio | — |
+| id_tipo | INT | PK, FK → tipo_activo, Obligatorio | — |
 
 #### rol
 
 Perfiles del sistema: administrador, propietario y beneficiario.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_rol | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| nombre | VARCHAR(50) | — | NOT NULL | Nombre. |
-| descripcion | VARCHAR(200) | — | Puede ser vacío | Texto descriptivo (en activo_digital va cifrado). |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_rol | INT | PK, Autonumérico | — |
+| nombre | VARCHAR(50) | Obligatorio | Nombre. |
+| descripcion | VARCHAR(200) | Opcional | Texto descriptivo (en activo_digital va cifrado). |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 #### suscripcion
 
 Plan que tiene o tuvo cada usuario.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_suscripcion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| id_plan | INT | FK → plan | NOT NULL | Referencia a plan. |
-| fecha_inicio | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de inicio. |
-| fecha_fin | TIMESTAMPTZ | — | Puede ser vacío | En un plan de pago, día en que vence el mes pagado (vacío en el plan Básico, que no vence). |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVA' | PENDIENTE (pago en curso), ACTIVA, RENOVADA (reemplazada por su renovación), VENCIDA (no renovó y terminó la gracia) o CANCELADA. |
-| renovacion_cancelada | BOOLEAN | — | NOT NULL; Por defecto FALSE | El usuario pulsó Cancelar membresía: no se renueva y termina en fecha_fin, sin gracia (migración 031). |
-| fecha_cancelacion | TIMESTAMPTZ | — | Puede ser vacío | Cuándo canceló la membresía. |
-| aviso_por_vencer | TIMESTAMPTZ | — | Puede ser vacío | Cuándo se avisó que vence en 3 días (evita repetir el aviso). |
-| aviso_vencida | TIMESTAMPTZ | — | Puede ser vacío | Cuándo se avisó que venció y empezó la gracia. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_suscripcion | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| id_plan | INT | FK → plan, Obligatorio | — |
+| fecha_inicio | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de inicio. |
+| fecha_fin | TIMESTAMPTZ | Opcional | En un plan de pago, día en que vence el mes pagado (vacío en el plan Básico, que no vence). |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVA' | PENDIENTE (pago en curso), ACTIVA, RENOVADA (reemplazada por su renovación), VENCIDA (no renovó y terminó la gracia) o CANCELADA. |
+| renovacion_cancelada | BOOLEAN | Obligatorio, por defecto FALSE | El usuario pulsó Cancelar membresía: no se renueva y termina en fecha_fin, sin gracia (migración 031). |
+| fecha_cancelacion | TIMESTAMPTZ | Opcional | Cuándo canceló la membresía. |
+| aviso_por_vencer | TIMESTAMPTZ | Opcional | Cuándo se avisó que vence en 3 días (evita repetir el aviso). |
+| aviso_vencida | TIMESTAMPTZ | Opcional | Cuándo se avisó que venció y empezó la gracia. |
 
 #### suscripcion_push
 
 Dispositivos que aceptaron las notificaciones push de la app instalable (M9), del propietario o de un heredero.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_suscripcion_push | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Referencia a usuario. |
-| correo_heredero | VARCHAR(150) | — | Puede ser vacío; CHECK (((id_usuario IS NOT NULL) OR (correo_heredero IS NOT NULL))) | Correo del heredero dueño del dispositivo (entra al portal con su correo). |
-| endpoint | TEXT | — | NOT NULL; UNIQUE | Dirección del servicio de push del navegador para ese dispositivo. |
-| p256dh | VARCHAR(200) | — | NOT NULL | Clave pública del navegador para cifrar la notificación. |
-| auth | VARCHAR(100) | — | NOT NULL | Secreto de autenticación del navegador para la notificación. |
-| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_suscripcion_push | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Opcional, CHECK (((id_usuario IS Obligatorio) OR (correo_heredero IS Obligatorio))) | — |
+| correo_heredero | VARCHAR(150) | Opcional, CHECK (((id_usuario IS Obligatorio) OR (correo_heredero IS Obligatorio))) | Correo del heredero dueño del dispositivo (entra al portal con su correo). |
+| endpoint | TEXT | Obligatorio, UNIQUE | Dirección del servicio de push del navegador para ese dispositivo. |
+| p256dh | VARCHAR(200) | Obligatorio | Clave pública del navegador para cifrar la notificación. |
+| auth | VARCHAR(100) | Obligatorio | Secreto de autenticación del navegador para la notificación. |
+| fecha_registro | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
 
 
 #### tipo_activo
 
 Tipos de activo digital y su sensibilidad (BAJA o FINANCIERA).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_tipo | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| nombre | VARCHAR(80) | — | NOT NULL | Nombre. |
-| categoria_sensibilidad | VARCHAR(20) | — | NOT NULL | BAJA o FINANCIERA. |
-| requiere_entidad | BOOLEAN | — | NOT NULL; Por defecto false | Si el tipo de activo exige elegir un banco. |
-| es_tarjeta | BOOLEAN | — | NOT NULL; Por defecto false | — |
-| es_credito | BOOLEAN | — | NOT NULL; Por defecto false | — |
-| guia_indicaciones | VARCHAR(300) | — | Puede ser vacío | — |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_tipo | INT | PK, Autonumérico | — |
+| nombre | VARCHAR(80) | Obligatorio | Nombre. |
+| categoria_sensibilidad | VARCHAR(20) | Obligatorio | BAJA o FINANCIERA. |
+| requiere_entidad | BOOLEAN | Obligatorio, por defecto false | Si el tipo de activo exige elegir un banco. |
+| es_tarjeta | BOOLEAN | Obligatorio, por defecto false | — |
+| es_credito | BOOLEAN | Obligatorio, por defecto false | — |
+| guia_indicaciones | VARCHAR(300) | Opcional | — |
 
 #### token_recuperacion
 
 Reservada para enlaces de recuperación; hoy la recuperación usa codigo_verificacion.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_token | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| token_hash | VARCHAR(255) | — | NOT NULL | Token cifrado. |
-| fecha_generacion | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de generación. |
-| fecha_expiracion | TIMESTAMPTZ | — | NOT NULL | Fecha y hora en que vence. |
-| usado | BOOLEAN | — | NOT NULL; Por defecto false | Si ya se usó o se reemplazó. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_token | INT | PK, Autonumérico | — |
+| id_usuario | INT | FK → usuario, Obligatorio | — |
+| token_hash | VARCHAR(255) | Obligatorio | Token cifrado. |
+| fecha_generacion | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de generación. |
+| fecha_expiracion | TIMESTAMPTZ | Obligatorio | Fecha y hora en que vence. |
+| usado | BOOLEAN | Obligatorio, por defecto false | Si ya se usó o se reemplazó. |
 
 #### usuario
 
 Cuentas de quienes ingresan al sistema (propietarios y administradores).
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_usuario | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_rol | INT | FK → rol | NOT NULL | Referencia a rol. |
-| nombres | VARCHAR(100) | — | NOT NULL | Nombres de la persona. |
-| apellidos | VARCHAR(100) | — | NOT NULL | Apellidos de la persona. |
-| dni | VARCHAR(15) | — | NOT NULL | Documento de identidad (8 dígitos). |
-| correo | VARCHAR(150) | — | NOT NULL; UNIQUE | Correo electrónico. |
-| password_hash | VARCHAR(255) | — | NOT NULL | Contraseña cifrada con bcrypt (nunca en texto plano). |
-| telefono | VARCHAR(20) | — | Puede ser vacío | Teléfono de contacto (9 dígitos). |
-| fecha_registro | TIMESTAMPTZ | — | NOT NULL; Por defecto now() | Fecha y hora de creación. |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
-| ip_registro | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que se creó la cuenta. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_usuario | INT | PK, Autonumérico | — |
+| id_rol | INT | FK → rol, Obligatorio | — |
+| nombres | VARCHAR(100) | Obligatorio | Nombres de la persona. |
+| apellidos | VARCHAR(100) | Obligatorio | Apellidos de la persona. |
+| dni | VARCHAR(15) | Obligatorio | Documento de identidad (8 dígitos). |
+| correo | VARCHAR(150) | Obligatorio, UNIQUE | Correo electrónico. |
+| password_hash | VARCHAR(255) | Obligatorio | Contraseña cifrada con bcrypt (nunca en texto plano). |
+| telefono | VARCHAR(20) | Opcional | Teléfono de contacto (9 dígitos). |
+| fecha_registro | TIMESTAMPTZ | Obligatorio, por defecto now() | Fecha y hora de creación. |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| ip_registro | VARCHAR(45) | Opcional | Dirección IP desde la que se creó la cuenta. |
 
 #### validacion_externa
 
 Resultado de la validación del validador externo en un proceso.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_validacion | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_proceso | INT | FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_validador | INT | FK → validador_externo | NOT NULL | Referencia a validador_externo. |
-| resultado | VARCHAR(20) | — | NOT NULL; Por defecto 'PENDIENTE' | Resultado de la acción. |
-| fecha | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora del hecho. |
-| observacion | VARCHAR(300) | — | Puede ser vacío | Observación. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_validacion | INT | PK, Autonumérico | — |
+| id_proceso | INT | FK → proceso_liberacion, Obligatorio | — |
+| id_validador | INT | FK → validador_externo, Obligatorio | — |
+| resultado | VARCHAR(20) | Obligatorio, por defecto 'PENDIENTE' | Resultado de la acción. |
+| fecha | TIMESTAMPTZ | Opcional | Fecha y hora del hecho. |
+| observacion | VARCHAR(300) | Opcional | Observación. |
 
 #### validador_externo
 
 Persona de confianza que aprueba la liberación de activos financieros.
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_validador | INT | PK | NOT NULL; Autonumérico | Identificador único del registro. |
-| id_usuario_propietario | INT | FK → usuario | NOT NULL | Referencia a usuario. |
-| nombres | VARCHAR(100) | — | NOT NULL | Nombres de la persona. |
-| correo | VARCHAR(150) | — | NOT NULL | Correo electrónico. |
-| telefono | VARCHAR(20) | — | Puede ser vacío | Teléfono de contacto (9 dígitos). |
-| estado | VARCHAR(20) | — | NOT NULL; Por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_validador | INT | PK, Autonumérico | — |
+| id_usuario_propietario | INT | FK → usuario, Obligatorio | — |
+| nombres | VARCHAR(100) | Obligatorio | Nombres de la persona. |
+| correo | VARCHAR(150) | Obligatorio | Correo electrónico. |
+| telefono | VARCHAR(20) | Opcional | Teléfono de contacto (9 dígitos). |
+| estado | VARCHAR(20) | Obligatorio, por defecto 'ACTIVO' | Estado del registro (por ejemplo ACTIVO o INACTIVO). |
 
 #### verificacion_beneficiario
 
 
 
-| Campo | Tipo | PK/FK | Restricción | Descripción |
-|---|---|---|---|---|
-| id_proceso | INT | PK, FK → proceso_liberacion | NOT NULL | Referencia a proceso_liberacion. |
-| id_beneficiario | INT | PK, FK → beneficiario | NOT NULL | Referencia a beneficiario. |
-| dni_validado | BOOLEAN | — | NOT NULL; Por defecto false | — |
-| fecha_dni | TIMESTAMPTZ | — | Puede ser vacío | — |
-| selfie_cifrada | TEXT | — | Puede ser vacío | — |
-| fecha_selfie | TIMESTAMPTZ | — | Puede ser vacío | — |
-| fecha_consentimiento | TIMESTAMPTZ | — | Puede ser vacío | Fecha y hora en que el heredero aceptó el tratamiento de su selfie (Ley 29733). |
-| ip_consentimiento | VARCHAR(45) | — | Puede ser vacío | Dirección IP desde la que el heredero aceptó el tratamiento de su selfie. |
+| Campo | Tipo | Llave y restricciones | Descripción |
+|---|---|---|---|
+| id_proceso | INT | PK, FK → proceso_liberacion, Obligatorio | — |
+| id_beneficiario | INT | PK, FK → beneficiario, Obligatorio | — |
+| dni_validado | BOOLEAN | Obligatorio, por defecto false | — |
+| fecha_dni | TIMESTAMPTZ | Opcional | — |
+| selfie_cifrada | TEXT | Opcional | — |
+| fecha_selfie | TIMESTAMPTZ | Opcional | — |
+| fecha_consentimiento | TIMESTAMPTZ | Opcional | Fecha y hora en que el heredero aceptó el tratamiento de su selfie (Ley 29733). |
+| ip_consentimiento | VARCHAR(45) | Opcional | Dirección IP desde la que el heredero aceptó el tratamiento de su selfie. |
 
 #### Relaciones entre tablas
 
@@ -1378,25 +1368,7 @@ resultado: Resultado de ng new frontend (carpeta limpia de verificación)
 CREATE frontend/.prettierrc (173 bytes)
 CREATE frontend/angular.json (1982 bytes)
 CREATE frontend/package.json (784 bytes)
-CREATE frontend/README.md (1520 bytes)
-CREATE frontend/tsconfig.json (939 bytes)
-CREATE frontend/.editorconfig (331 bytes)
-CREATE frontend/.gitignore (666 bytes)
-CREATE frontend/tsconfig.app.json (412 bytes)
-CREATE frontend/tsconfig.spec.json (423 bytes)
-CREATE frontend/.vscode/extensions.json (134 bytes)
-CREATE frontend/.vscode/launch.json (490 bytes)
-CREATE frontend/.vscode/tasks.json (1020 bytes)
-CREATE frontend/src/main.ts (228 bytes)
-CREATE frontend/src/index.html (307 bytes)
-CREATE frontend/src/styles.css (81 bytes)
-CREATE frontend/src/app/app.spec.ts (706 bytes)
-CREATE frontend/src/app/app.ts (303 bytes)
-CREATE frontend/src/app/app.css (0 bytes)
-CREATE frontend/src/app/app.html (20488 bytes)
-CREATE frontend/src/app/app.config.ts (322 bytes)
-CREATE frontend/src/app/app.routes.ts (80 bytes)
-CREATE frontend/public/favicon.ico (15086 bytes)
+… (19 archivos más)
 - Installing packages (npm)...
 [OK] Packages installed successfully.
 ```
@@ -2171,11 +2143,7 @@ resultado: Respuesta real de GET /api/dashboard del usuario de prueba (sin la ac
   "salud": {
     "puntaje": 60,
     "pasos": [
-      { "texto": "Registra tu primer activo digital",   "hecho": true  },
-      { "texto": "Asigna herederos a 5 activos",        "hecho": false },
-      { "texto": "Designa a tus herederos",             "hecho": true  },
-      { "texto": "1 heredero pendiente de validar",     "hecho": false },
-      { "texto": "Activa tu regla de liberación",       "hecho": true  }
+… (5 líneas más)
     ]
   },
   "inactividad": { "limiteDias": 30, "diasDesdeIngresoAnterior": 1 }
@@ -3957,20 +3925,13 @@ resultado: Prueba del 01/12/2026 (titular y herederos de prueba borrados al term
 ```resultado
 --- 1. Proceso con la objeción abierta y la espera ya vencida ---
 OK    Con la objeción abierta, el monitoreo NO libera el legado
-OK    El administrador la ve en su lista, primero las abiertas | autor=Ana Prueba | estado=ABIERTA
+OK    … y 1 comprobación(es) más de esta sección, todas correctas
 --- 2. El administrador la desestima ---
 OK    Responde que el proceso continúa
-OK    La objeción queda RESUELTA con fecha
-OK    Queda en la auditoría con el admin, la nota y la IP
-OK    Se avisa a la heredera que objetó | LegadoSeguro: se revisó tu objeción
-OK    No se puede resolver dos veces
-OK    Sin objeciones abiertas, el monitoreo ya lo libera en su próxima pasada
+OK    … y 5 comprobación(es) más de esta sección, todas correctas
 --- 3. El administrador le da la razón a la heredera y cancela ---
 OK    Responde que el proceso quedó cancelado
-OK    El proceso queda CANCELADO y cerrado
-OK    La cancelación queda en la auditoría
-OK    Se avisa a los dos herederos del proceso
-OK    Con el proceso terminado ya no se puede decidir
+OK    … y 4 comprobación(es) más de esta sección, todas correctas
 Limpieza: no quedó nada de la prueba
 RESULTADO: todo bien
 ```
@@ -4047,36 +4008,15 @@ resultado: Prueba del 02/12/2026 (SMTP_HOST= npx tsx ../docs/herramientas/prueba
 ```resultado
 --- 1. Cálculos (sin base de datos) ---
 OK    Faltan 20 días: VIGENTE, aún no renueva
-OK    Faltan 5 días: POR_VENCER, ya puede renovar
-OK    Venció ayer: EN_GRACIA, conserva el plan 7 días desde que venció
-OK    Cancelada: CANCELADA, sin gracia
-OK    Renovar 5 días antes: el mes nuevo empieza al terminar el pagado
-OK    Renovar en la gracia (ya venció): empieza hoy
-OK    Primer pago u otro plan: un mes desde hoy
-OK    31 de enero + 1 mes = 28 de febrero
+OK    … y 7 comprobación(es) más de esta sección, todas correctas
 --- 2. Plan Premium (límite 2) pagado hace 10 días ---
 OK    Suscripción vigente, aún no se puede renovar
-OK    Límite de herederos del Premium
-OK    Pagar el mismo plan con 20 días por delante se rechaza | Tu plan vence el 22/12/2026: podrás renovarlo desde 7 días antes
+OK    … y 2 comprobación(es) más de esta sección, todas correctas
 --- 3. Faltan 2 días ---
 OK    El monitoreo avisa "vence pronto"
-OK    Llega el correo/notificación | LegadoSeguro: tu plan Premium vence el 04/12/2026
-OK    No se repite en la siguiente pasada
+OK    … y 2 comprobación(es) más de esta sección, todas correctas
 --- 4. Venció hace un momento ---
-OK    Aviso de vencida y empieza la gracia | conserva hasta 2026-12-09
-OK    Durante la gracia conserva el límite del Premium
---- 5. Pasaron los 7 días de gracia sin renovar ---
-OK    La suscripción queda VENCIDA
-OK    Ahora rige el límite del plan Básico | límite 1
-OK    Sus 2 herederos se conservan activos (no se borra nada)
-OK    Suscripción explica por qué está en Básico
-OK    Queda en la auditoría | Plan Premium de Marta: no se renovó y terminaron los 7 días de gracia; pasa al plan Básico
---- 6. Nuevo mes pagado: cancelar y reanudar ---
-OK    Cancelar: no corta nada en el acto
-OK    Cancelar otra vez se rechaza
-OK    Reanudar deshace la cancelación
-OK    Al terminar el mes pagado pasa al Básico sin gracia (CANCELADA)
-OK    Cancelar y reanudar quedan en la auditoría
+… (8 líneas más)
 --- 7. Cancelar cuando ya estaba en la gracia ---
 OK    Pasa al Básico en el acto
 Limpieza: no quedó nada de la prueba
@@ -4764,11 +4704,7 @@ OK    La simulación no cambia nada en la base
 No se cambió nada: Unsupported state or unable to authenticate data
 OK    Con la clave actual equivocada no se cambia nada (transacción revertida)
 Rotación aplicada: 4 dato(s). Ahora pon la clave nueva en backend/.env y en Vercel, y vuelve a desplegar.
-OK    Con la clave nueva se leen los datos | monto=2500.00
-OK    La clave anterior ya no sirve para esos datos
-OK    La rotación queda en la auditoría (ROTAR_CLAVE_CIFRADO)
-
---- simulación sobre toda la base real (no escribe) ---
+… (5 líneas más)
     1  activo_digital.descripcion
     1  activo_digital.monto_cifrado
     1  historial_monto.monto_cifrado
