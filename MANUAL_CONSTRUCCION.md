@@ -3901,6 +3901,8 @@ Evidencia:
 ![Recuadro de Administración para simular la inactividad en la demostración](docs/capturas/m9_demo_simular.png)
 ![Dashboard con la tarjeta Notificaciones y app](docs/capturas/30-dashboard.png)
 ![Prueba en el sitio publicado (01/12/2026): al pulsar Enviar prueba en el portal del heredero ("Notificación de prueba enviada a 1 dispositivo(s)"), llega la notificación de Chrome a la computadora](docs/capturas/m9_notificacion_pc.png)
+![Prueba en el celular (Android, Chrome, sitio publicado, 01/12/2026): en el Dashboard la tarjeta Notificaciones y app confirma "Notificación de prueba enviada a 1 dispositivo(s)"](docs/capturas/m9_prueba_celular.png)
+![La notificación llega a la barra del celular con el ícono de LegadoSeguro, desde legadoseguro.vercel.app](docs/capturas/m9_notificacion_celular.png)
 resultado: Pruebas del 29/11/2026 (propietario y heredero de prueba borrados al terminar)
 ```resultado
 GET  /api/notificaciones/clave                         200 (clave pública de 87 caracteres)
